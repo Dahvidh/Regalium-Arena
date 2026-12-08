@@ -6,7 +6,7 @@ html,body,#root{width:100%;height:100%;min-height:100%;margin:0;overflow:hidden;
 .devil-gameframe{position:absolute;inset:0;border:0;box-shadow:none;background:#090711}
 .devil-gamebar{position:absolute;z-index:4;top:env(safe-area-inset-top,0px);left:0;right:0;height:42px;padding:0 18px;background:linear-gradient(180deg,#090711d9,#09071155);border:0;pointer-events:none}
 .devil-stage{position:absolute;inset:0;width:100%;height:100%;min-height:0;max-height:none;aspect-ratio:auto;background:#100b20}
-.devil-stage canvas{width:100%;height:100%;object-fit:fill;image-rendering:pixelated}
+.devil-stage canvas{width:100%;height:100%;object-fit:contain;image-rendering:pixelated;background:#100b20}
 .devil-gamefoot{position:absolute;z-index:4;left:0;right:0;bottom:calc(72px + env(safe-area-inset-bottom,0px));height:32px;padding:0 18px;border:0;background:linear-gradient(0deg,#090711a8,transparent);font-size:10px;pointer-events:none}
 .devil-gamefoot button{pointer-events:auto}
 .devil-controls{position:absolute;z-index:5;left:0;right:0;bottom:calc(10px + env(safe-area-inset-bottom,0px));padding:0 18px;justify-content:space-between;pointer-events:none}
