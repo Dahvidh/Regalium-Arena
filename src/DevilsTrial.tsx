@@ -186,23 +186,32 @@ export default function DevilsTrial() {
         })
         if(g.y>H+100)g.dead=true
         if(g.x>L.doorX-12&&g.y>350&&g.grounded){g.won=true}
-        g.camera=clamp(g.x-300,0,L.width-W)
+        const cameraTarget=clamp(g.x-300,0,L.width-W)
+        g.camera+=(cameraTarget-g.camera)*Math.min(1,.18*dt)
       }
       if(g.dead&&!ended){ended=true;if(soundEnabledRef.current)soundEffect(soundRef.current,'death');setStatus('dead');setNotice('The level was lying. Obviously.');setDeaths(g.deaths+1);g.deaths+=1}
       if(g.won&&!ended){ended=true;if(soundEnabledRef.current)soundEffect(soundRef.current,'clear');setStatus(g.level===levels.length-1?'won':'complete');setNotice(g.level===levels.length-1?'The Devil has been defeated. For now.':'Door reached. The next room is worse.')}
       const cam=g.camera
       ctx.clearRect(0,0,W,H)
-      // Deep-purple night sky and distant castle silhouettes.
-      ctx.fillStyle='#f4f1e8';ctx.fillRect(0,0,W,H)
-      ctx.fillStyle='#e9e5d9';for(let i=0;i<18;i++){const x=((i*170-cam*.16)%1500+1500)%1500-100;ctx.fillRect(x,90+(i*31%90),2,2)}
-      ctx.fillStyle='#ded9cb';ctx.fillRect(0,470,W,70)
+      // Layered midnight sky, moonlight and a parallax castle skyline.
+      const sky=ctx.createLinearGradient(0,0,0,H)
+      sky.addColorStop(0,'#120d22');sky.addColorStop(.62,'#21152f');sky.addColorStop(1,'#3b2037')
+      ctx.fillStyle=sky;ctx.fillRect(0,0,W,H)
+      ctx.fillStyle='#f0dcae';ctx.globalAlpha=.72;ctx.beginPath();ctx.arc(790,112,34,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1
+      ctx.fillStyle='#f6dfad';for(let i=0;i<34;i++){const x=((i*97-cam*.12)%1120+1120)%1120;const y=34+(i*53%210);ctx.globalAlpha=.25+(i%4)*.12;ctx.fillRect(x,y,2,2)}ctx.globalAlpha=1
+      ctx.fillStyle='#171127';for(let i=0;i<9;i++){const x=((i*180-cam*.22)%1500+1500)%1500-80;const base=370+(i%3)*20;ctx.fillRect(x,base-90-(i%2)*35,110,200);ctx.fillRect(x+18,base-125-(i%2)*35,22,40);ctx.fillRect(x+72,base-112-(i%2)*35,18,27)}
+      ctx.fillStyle='#0d0a18';ctx.fillRect(0,470,W,70)
+      ctx.fillStyle='#c59b5d';ctx.globalAlpha=.2;ctx.fillRect(0,470,W,2);ctx.globalAlpha=1
       // Platforms.
       L.platforms.forEach((p,i)=>{
         if(g.broken.has(i))return
         const x=Math.round(p.x-cam);if(x+p.w<0||x>W)return
-        ctx.fillStyle=p.kind==='fragile'?'#77716a':'#262626';ctx.fillRect(x,p.y,p.w,p.h)
-        ctx.fillStyle=p.kind==='fragile'?'#c7bca8':'#111111';ctx.fillRect(x,p.y,p.w,5)
-        ctx.fillStyle='#4b4741';for(let tx=x+10;tx<x+p.w-5;tx+=28)ctx.fillRect(tx,p.y+12,2,2)
+        const block=ctx.createLinearGradient(0,p.y,0,p.y+p.h)
+        block.addColorStop(0,p.kind==='fragile'?'#7a5b6c':'#30203d');block.addColorStop(1,'#100c1c')
+        ctx.fillStyle=block;ctx.fillRect(x,p.y,p.w,p.h)
+        ctx.fillStyle=p.kind==='fragile'?'#d5ad79':'#c49a5b';ctx.globalAlpha=.82;ctx.fillRect(x,p.y,p.w,3);ctx.globalAlpha=1
+        ctx.strokeStyle=p.kind==='fragile'?'#d7a977':'#6b4d64';ctx.lineWidth=1;ctx.strokeRect(x+.5,p.y+.5,p.w-1,p.h-1)
+        ctx.fillStyle='#b99a72';ctx.globalAlpha=.25;for(let tx=x+10;tx<x+p.w-5;tx+=28)ctx.fillRect(tx,p.y+12,2,2);ctx.globalAlpha=1
         if(p.kind==='fragile'){ctx.strokeStyle='#d4a36b';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x+p.w/2,p.y+5);ctx.lineTo(x+p.w/2-8,p.y+14);ctx.lineTo(x+p.w/2+2,p.y+19);ctx.stroke()}
       })
       // Trap animations.
@@ -222,12 +231,15 @@ export default function DevilsTrial() {
       ctx.fillStyle='#252525';ctx.fillRect(door,362,50,88);ctx.fillStyle='#f4f1e8';ctx.fillRect(door+7,370,36,80)
       ctx.fillStyle='#d94c4c';ctx.fillRect(door+17,384,16,66);ctx.fillStyle='#252525';ctx.fillRect(door+34,407,4,4)
       ctx.globalAlpha=.2+Math.sin(frame*.08)*.08;ctx.fillStyle='#252525';ctx.fillRect(door-12,352,74,4);ctx.globalAlpha=1
-      // Pixel hero: crown, cape, armour and bright eyes.
-      const px=Math.round(g.x-cam),py=Math.round(g.y)
-      ctx.fillStyle='#d94c4c';ctx.fillRect(px+4,py+11,18,17);ctx.fillRect(px+1,py+18,5,11);ctx.fillRect(px+20,py+18,5,11)
-      ctx.fillStyle='#252525';ctx.fillRect(px+5,py+2,17,10);ctx.fillRect(px+7,py-4,4,7);ctx.fillRect(px+14,py-7,4,10);ctx.fillRect(px+20,py-3,4,6)
-      ctx.fillStyle='#f4f1e8';ctx.fillRect(px+8,py+7,3,3);ctx.fillRect(px+17,py+7,3,3)
-      ctx.fillStyle='#252525';ctx.fillRect(px+5,py+27,7,5);ctx.fillRect(px+17,py+27,7,5)
+      // Original crowned runner with a small walk cycle and a grounded shadow.
+      const px=Math.round(g.x-cam),py=Math.round(g.y),stride=Math.abs(g.vx)>.3?Math.sin(frame*.42)*3:0
+      ctx.fillStyle='#05030b';ctx.globalAlpha=.28;ctx.fillRect(px-2,py+31,30,4);ctx.globalAlpha=1
+      ctx.fillStyle='#8e344d';ctx.fillRect(px+3,py+12,19,17);ctx.fillRect(px,py+18,5,10);ctx.fillRect(px+20,py+18,6,9)
+      ctx.fillStyle='#d6b36d';ctx.fillRect(px+6,py+14,13,3);ctx.fillRect(px+8,py+19,9,2)
+      ctx.fillStyle='#24172e';ctx.fillRect(px+5,py+2,18,11);ctx.fillRect(px+7,py-4,4,7);ctx.fillRect(px+14,py-7,4,10);ctx.fillRect(px+20,py-3,4,6)
+      ctx.fillStyle='#f2d99e';ctx.fillRect(px+8,py+7,3,3);ctx.fillRect(px+17,py+7,3,3)
+      ctx.fillStyle='#17101f';ctx.fillRect(px+5,py+27,7,5+Math.max(0,stride));ctx.fillRect(px+17,py+27,7,5-Math.min(0,stride))
+      ctx.fillStyle='#c49a5b';ctx.fillRect(px+4,py+11,2,7);ctx.fillRect(px+21,py+11,2,7)
       // Ground glow and HUD vignette.
       ctx.fillStyle='#252525';ctx.globalAlpha=.12;ctx.fillRect(0,449,W,2);ctx.globalAlpha=1
       ctx.fillStyle='#090711';ctx.globalAlpha=.35;ctx.fillRect(0,0,W,38);ctx.globalAlpha=1
