@@ -101,7 +101,7 @@ export default function DevilsTrial() {
     return()=>{mq.removeEventListener?.('change',update);window.removeEventListener('resize',update)}
   }, [])
   useEffect(() => { soundEnabledRef.current=soundEnabled; if(soundRef.current) soundRef.current.master.gain.value=(soundEnabled ? 0.48 : 0) },[soundEnabled])
-  useEffect(() => () => { const kit=soundRef.current; if(kit){window.clearInterval(kit.timer);kit.ctx.close()} },[])
+  useEffect(() => () => { const kit=soundRef.current; if(kit){if(kit.timer!==null)window.clearInterval(kit.timer);kit.ctx.close()} },[])
   const held = useRef<Record<string,boolean>>({})
   const gameRef = useRef<{x:number;y:number;vx:number;vy:number;grounded:boolean;camera:number;dead:boolean;won:boolean;deaths:number;traps:Trap[];broken:Set<number>;level:number;coyote:number;jumpBuffer:number}>({
     x:70,y:390,vx:0,vy:0,grounded:false,camera:0,dead:false,won:false,deaths:0,traps:[],broken:new Set(),level:0,coyote:0,jumpBuffer:0
