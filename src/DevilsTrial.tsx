@@ -52,10 +52,58 @@ const levels: Level[] = [
   }
 ]
 
+
+type SoundKit = { ctx: AudioContext; master: GainNode; timer: number | null }
+function makeSoundKit(): SoundKit | null {
+  const Ctor = window.AudioContext || (window as any).webkitAudioContext
+  if (!Ctor) return null
+  const ctx: AudioContext = new Ctor()
+  const master = ctx.createGain(); master.gain.value = 0.48; master.connect(ctx.destination)
+  const music = ctx.createGain(); music.gain.value = 0.08; music.connect(master)
+  const low = ctx.createOscillator(); low.type = 'triangle'; low.frequency.value = 55
+  const mid = ctx.createOscillator(); mid.type = 'sine'; mid.frequency.value = 82.4
+  const filter = ctx.createBiquadFilter(); filter.type = 'lowpass'; filter.frequency.value = 240
+  low.connect(filter); mid.connect(filter); filter.connect(music); low.start(); mid.start()
+  const notes = [110,130.81,98,146.83,110,164.81,98,123.47]; let step = 0
+  const timer = window.setInterval(() => {
+    if (ctx.state !== 'running') return
+    const o=ctx.createOscillator(), g=ctx.createGain(), t=ctx.currentTime
+    o.type='triangle'; o.frequency.setValueAtTime(notes[step++ % notes.length],t)
+    g.gain.setValueAtTime(.0001,t); g.gain.exponentialRampToValueAtTime(.10,t+.025); g.gain.exponentialRampToValueAtTime(.0001,t+.42)
+    o.connect(g); g.connect(music); o.start(t); o.stop(t+.45)
+  },520)
+  return {ctx,master,timer}
+}
+function soundEffect(kit: SoundKit | null, kind: 'jump'|'trap'|'death'|'clear'|'click') {
+  if (!kit || kit.ctx.state !== 'running') return
+  const data = {
+    jump:[260,510,'square',.12,.12], trap:[190,65,'sawtooth',.28,.20],
+    death:[180,38,'triangle',.62,.24], clear:[390,880,'triangle',.55,.18],
+    click:[520,680,'square',.06,.07]
+  } as const
+  const [a,b,wave,duration,volume]=data[kind], t=kit.ctx.currentTime
+  const o=kit.ctx.createOscillator(), g=kit.ctx.createGain()
+  o.type=wave; o.frequency.setValueAtTime(a,t); o.frequency.exponentialRampToValueAtTime(b,t+duration)
+  g.gain.setValueAtTime(volume,t); g.gain.exponentialRampToValueAtTime(.0001,t+duration)
+  o.connect(g); g.connect(kit.master); o.start(t); o.stop(t+duration+.02)
+}
+
 const clamp = (n:number,min:number,max:number) => Math.max(min,Math.min(max,n))
 
 export default function DevilsTrial() {
   const canvasRef = useRef<HTMLCanvasElement>(null)
+  const soundRef = useRef<SoundKit | null>(null)
+  const soundEnabledRef = useRef(true)
+  const [soundEnabled,setSoundEnabled] = useState(true)
+  const [portrait,setPortrait] = useState(false)
+  useEffect(() => {
+    const mq=window.matchMedia('(orientation: portrait) and (max-width: 900px)')
+    const update=()=>setPortrait(mq.matches)
+    update(); mq.addEventListener?.('change',update); window.addEventListener('resize',update)
+    return()=>{mq.removeEventListener?.('change',update);window.removeEventListener('resize',update)}
+  }, [])
+  useEffect(() => { soundEnabledRef.current=soundEnabled; if(soundRef.current) soundRef.current.master.gain.value=soundEnabled?.48:0 },[soundEnabled])
+  useEffect(() => () => { const kit=soundRef.current; if(kit){window.clearInterval(kit.timer);kit.ctx.close()} },[])
   const held = useRef<Record<string,boolean>>({})
   const gameRef = useRef<{x:number;y:number;vx:number;vy:number;grounded:boolean;camera:number;dead:boolean;won:boolean;deaths:number;traps:Trap[];broken:Set<number>;level:number}>({
     x:70,y:390,vx:0,vy:0,grounded:false,camera:0,dead:false,won:false,deaths:0,traps:[],broken:new Set(),level:0
@@ -68,6 +116,9 @@ export default function DevilsTrial() {
 
   const begin = useCallback((nextLevel=0) => {
     const g=gameRef.current
+    if(!soundRef.current) soundRef.current=makeSoundKit()
+    soundRef.current?.ctx.resume()
+    if(soundEnabledRef.current) soundEffect(soundRef.current,'click')
     g.x=70;g.y=390;g.vx=0;g.vy=0;g.grounded=false;g.camera=0;g.dead=false;g.won=false;g.traps=levels[nextLevel].traps.map(t=>({...t}));g.broken=new Set();g.level=nextLevel
     setLevel(nextLevel);setStatus('playing');setNotice(levels[nextLevel].hint);setResetKey(v=>v+1)
   },[])
@@ -97,7 +148,7 @@ export default function DevilsTrial() {
         const right=held.current['arrowright']||held.current.d
         const jump=held.current['arrowup']||held.current.w||held.current[' ']
         g.vx=left?-4.2:right?4.2:g.vx*.72
-        if(jump&&g.grounded){g.vy=-11.8;g.grounded=false}
+        if(jump&&g.grounded){g.vy=-11.8;g.grounded=false;if(soundEnabledRef.current)soundEffect(soundRef.current,'jump')}
         const prevY=g.y
         g.x=clamp(g.x+g.vx*dt,0,L.width-28)
         g.vy=Math.min(g.vy+.58*dt,14)
@@ -116,7 +167,7 @@ export default function DevilsTrial() {
         g.traps.forEach(t=>{
           if(t.triggered)return
           const overlaps=g.x+22>t.x&&g.x+5<t.x+t.w&&g.y+30>t.y-8&&g.y+30<t.y+42
-          if(overlaps){t.triggered=true;t.timer=0}
+          if(overlaps){t.triggered=true;t.timer=0;if(soundEnabledRef.current)soundEffect(soundRef.current,'trap')}
         })
         g.traps.forEach(t=>{
           if(!t.triggered)return
@@ -129,8 +180,8 @@ export default function DevilsTrial() {
         if(g.x>L.doorX-12&&g.y>350&&g.grounded){g.won=true}
         g.camera=clamp(g.x-300,0,L.width-W)
       }
-      if(g.dead){setStatus('dead');setNotice('The level was lying. Obviously.');setDeaths(g.deaths+1);g.deaths+=1}
-      if(g.won){setStatus(g.level===levels.length-1?'won':'complete');setNotice(g.level===levels.length-1?'The Devil has been defeated. For now.':'Door reached. The next room is worse.')}
+      if(g.dead){if(soundEnabledRef.current)soundEffect(soundRef.current,'death');setStatus('dead');setNotice('The level was lying. Obviously.');setDeaths(g.deaths+1);g.deaths+=1}
+      if(g.won){if(soundEnabledRef.current)soundEffect(soundRef.current,'clear');setStatus(g.level===levels.length-1?'won':'complete');setNotice(g.level===levels.length-1?'The Devil has been defeated. For now.':'Door reached. The next room is worse.')}
       const cam=g.camera
       ctx.clearRect(0,0,W,H)
       // Deep-purple night sky and distant castle silhouettes.
@@ -186,7 +237,7 @@ export default function DevilsTrial() {
     <header className="devil-top"><a className="devil-brand" href="/"><span className="devil-crest">R</span><span>REGALIUM <b>ARCADE</b></span></a><div className="devil-network"><i/> DEVIL'S TRIAL <span>•</span> PROTOTYPE 0.1</div><a className="devil-back" href="/">BACK TO ARENA ↗</a></header>
     <section className="devil-intro"><div><div className="devil-kicker">A REGALIUM ORIGINAL · PLATFORM TRIALS</div><h1>THE DEVIL'S <em>TRIAL.</em></h1><p>One door. A thousand ways to regret walking towards it.</p></div><div className="devil-stats"><span>ROOM <b>0{level+1}/03</b></span><span>DEATHS <b>{deaths}</b></span></div></section>
     <section className="devil-gameframe">
-      <div className="devil-gamebar"><span><i/> {status==='playing'?'TRIAL IN PROGRESS':'TRIAL CHAMBER'}</span><span>MOVE <b>A / D</b> OR <b>← / →</b> &nbsp; JUMP <b>W / ↑ / SPACE</b></span></div>
+      <div className="devil-gamebar"><span><i/> {status==='playing'?'TRIAL IN PROGRESS':'TRIAL CHAMBER'}</span><span>MOVE <b>A / D</b> OR <b>← / →</b> &nbsp; JUMP <b>W / ↑ / SPACE</b></span><button className="devil-sound" onClick={()=>{setSoundEnabled(v=>!v);if(!soundRef.current)soundRef.current=makeSoundKit();soundRef.current?.ctx.resume()}}>{soundEnabled?'♫ SOUND ON':'♫ MUTED'}</button></div>
       <div className="devil-stage"><canvas ref={canvasRef} width={960} height={540} aria-label="Devil's Trial 2D platform game"/>
         {status!=='playing'&&<div className="devil-overlay"><div className="devil-overlay-card">
           <div className="devil-overline">{status==='ready'?'WELCOME, BRAVE ONE':status==='dead'?'A SMALL SETBACK':status==='complete'?'ROOM CLEARED': 'THE TRIAL IS COMPLETE'}</div>
@@ -200,6 +251,7 @@ export default function DevilsTrial() {
       </div>
       <div className="devil-gamefoot"><span>{notice}</span><button onClick={()=>begin(level)}>RESTART ROOM ↻</button></div>
     </section>
+    {portrait&&status==='playing'&&<div className="devil-rotate"><div className="devil-rotate-card"><div className="devil-rotate-icon">↻</div><h2>TURN YOUR PHONE</h2><p>Devil's Trial is best played in landscape. Rotate your phone for the full-screen experience.</p><button onClick={()=>setPortrait(false)}>PLAY IN PORTRAIT</button></div></div>}
     <section className="devil-controls">
       <div className="devil-dpad"><button onPointerDown={()=>setControl('arrowleft',true)} onPointerUp={()=>setControl('arrowleft',false)} onPointerLeave={()=>setControl('arrowleft',false)}>←</button><button onPointerDown={()=>setControl('arrowright',true)} onPointerUp={()=>setControl('arrowright',false)} onPointerLeave={()=>setControl('arrowright',false)}>→</button></div>
       <button className="devil-jump" onPointerDown={()=>setControl(' ',true)} onPointerUp={()=>setControl(' ',false)} onPointerLeave={()=>setControl(' ',false)}>JUMP</button>
