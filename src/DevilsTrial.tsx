@@ -6,67 +6,48 @@ type Platform = { x: number; y: number; w: number; h: number; kind?: 'normal' | 
 type Trap = { x: number; y: number; w: number; type: 'spikes' | 'pop' | 'drop' | 'ceiling' | 'fake-door' | 'moving'; triggered?: boolean; timer?: number; originalX?: number }
 type Level = { name: string; width: number; platforms: Platform[]; traps: Trap[]; doorX: number; hint: string }
 
-const authoredLevels: Level[] = [
-  {
-    name: 'THE FALSE PROMISE', width: 1900, doorX: 1780, hint: 'The safest-looking path is rarely safe.',
-    platforms: [
-      {x:0,y:450,w:420,h:90},{x:480,y:450,w:260,h:90},{x:800,y:450,w:280,h:90},
-      {x:1150,y:450,w:270,h:90},{x:1490,y:450,w:410,h:90},
-      {x:565,y:350,w:125,h:22,kind:'fragile'},{x:900,y:345,w:130,h:22},
-      {x:1260,y:350,w:130,h:22,kind:'fragile'}
-    ],
-    traps: [
-      {x:420,y:450,w:60,type:'drop'},{x:740,y:450,w:60,type:'spikes'},
-      {x:1080,y:450,w:70,type:'pop'},{x:1420,y:450,w:70,type:'spikes'},
-      {x:1630,y:450,w:90,type:'pop'}
-    ]
-  },
-  {
-    name: 'THE VANISHING ROAD', width: 2100, doorX: 1980, hint: 'Some platforms only exist until you trust them.',
-    platforms: [
-      {x:0,y:450,w:330,h:90},{x:390,y:450,w:220,h:90},{x:680,y:410,w:170,h:24,kind:'fragile'},
-      {x:920,y:360,w:160,h:24,kind:'fragile'},{x:1160,y:410,w:190,h:24},
-      {x:1410,y:450,w:260,h:90},{x:1740,y:450,w:360,h:90},
-      {x:480,y:330,w:110,h:22},{x:1510,y:340,w:120,h:22}
-    ],
-    traps: [
-      {x:330,y:450,w:60,type:'drop'},{x:610,y:450,w:70,type:'spikes'},
-      {x:850,y:410,w:70,type:'pop'},{x:1080,y:360,w:80,type:'drop'},
-      {x:1350,y:450,w:60,type:'spikes'},{x:1670,y:450,w:70,type:'pop'},
-      {x:1830,y:450,w:90,type:'spikes'}
-    ]
-  },
-  {
-    name: 'THE LAST EXIT', width: 2300, doorX: 2170, hint: 'You made it this far. The door knows.',
-    platforms: [
-      {x:0,y:450,w:360,h:90},{x:430,y:410,w:160,h:24},{x:650,y:360,w:150,h:24,kind:'fragile'},
-      {x:880,y:410,w:170,h:24},{x:1130,y:450,w:260,h:90},{x:1470,y:390,w:160,h:24,kind:'fragile'},
-      {x:1710,y:350,w:160,h:24},{x:1940,y:450,w:360,h:90}
-    ],
-    traps: [
-      {x:360,y:450,w:70,type:'spikes'},{x:590,y:410,w:60,type:'pop'},
-      {x:800,y:360,w:80,type:'drop'},{x:1050,y:410,w:80,type:'spikes'},
-      {x:1390,y:450,w:80,type:'pop'},{x:1630,y:390,w:80,type:'drop'},
-      {x:1870,y:450,w:70,type:'spikes'},{x:2050,y:450,w:80,type:'pop'}
-    ]
-  }
-]
+const levels: Level[] = [
+  { name:'THE FALSE PROMISE', width:1900, doorX:1780, hint:'The safest-looking path is rarely safe.',
+    platforms:[{x:0,y:450,w:420,h:90},{x:480,y:450,w:260,h:90},{x:800,y:450,w:280,h:90},{x:1150,y:450,w:270,h:90},{x:1490,y:450,w:410,h:90},{x:565,y:350,w:125,h:22,kind:'fragile'},{x:900,y:345,w:130,h:22},{x:1260,y:350,w:130,h:22,kind:'fragile'}],
+    traps:[{x:420,y:450,w:60,type:'drop'},{x:740,y:450,w:60,type:'spikes'},{x:1080,y:450,w:70,type:'pop'},{x:1420,y:450,w:70,type:'spikes'},{x:1630,y:450,w:90,type:'pop'}]},
+  { name:'THE VANISHING ROAD', width:2100, doorX:1980, hint:'Some platforms only exist until you trust them.',
+    platforms:[{x:0,y:450,w:330,h:90},{x:390,y:450,w:220,h:90},{x:680,y:410,w:170,h:24,kind:'fragile'},{x:920,y:360,w:160,h:24,kind:'fragile'},{x:1160,y:410,w:190,h:24},{x:1410,y:450,w:260,h:90},{x:1740,y:450,w:360,h:90},{x:480,y:330,w:110,h:22},{x:1510,y:340,w:120,h:22}],
+    traps:[{x:330,y:450,w:60,type:'drop'},{x:610,y:450,w:70,type:'spikes'},{x:850,y:410,w:70,type:'pop'},{x:1080,y:360,w:80,type:'drop'},{x:1350,y:450,w:60,type:'spikes'},{x:1670,y:450,w:70,type:'pop'},{x:1830,y:450,w:90,type:'spikes'}]},
+  { name:'THE LAST EXIT', width:2300, doorX:2170, hint:'You made it this far. The door knows.',
+    platforms:[{x:0,y:450,w:360,h:90},{x:430,y:410,w:160,h:24},{x:650,y:360,w:150,h:24,kind:'fragile'},{x:880,y:410,w:170,h:24},{x:1130,y:450,w:260,h:90},{x:1470,y:390,w:160,h:24,kind:'fragile'},{x:1710,y:350,w:160,h:24},{x:1940,y:450,w:360,h:90}],
+    traps:[{x:360,y:450,w:70,type:'spikes'},{x:590,y:410,w:60,type:'pop'},{x:800,y:360,w:80,type:'drop'},{x:1050,y:410,w:80,type:'spikes'},{x:1390,y:450,w:80,type:'pop'},{x:1630,y:390,w:80,type:'drop'},{x:1870,y:450,w:70,type:'spikes'},{x:2050,y:450,w:80,type:'pop'}]},
+  { name:'MIND THE CEILING', width:1900, doorX:1770, hint:'The ceiling is part of the trap. Keep moving.',
+    platforms:[{x:0,y:450,w:300,h:90},{x:370,y:450,w:260,h:90},{x:700,y:400,w:180,h:24},{x:950,y:400,w:220,h:24},{x:1240,y:450,w:240,h:90},{x:1550,y:450,w:350,h:90}],
+    traps:[{x:300,y:450,w:70,type:'ceiling'},{x:630,y:450,w:70,type:'ceiling'},{x:880,y:400,w:70,type:'pop'},{x:1170,y:400,w:70,type:'ceiling'},{x:1480,y:450,w:70,type:'spikes'}]},
+  { name:'THE MOVING TARGET', width:2050, doorX:1920, hint:'Wait for the rhythm. Then commit.',
+    platforms:[{x:0,y:450,w:350,h:90},{x:420,y:420,w:160,h:22},{x:650,y:370,w:170,h:22},{x:900,y:420,w:170,h:22},{x:1150,y:450,w:250,h:90},{x:1480,y:400,w:160,h:22},{x:1710,y:450,w:340,h:90}],
+    traps:[{x:350,y:450,w:70,type:'moving'},{x:580,y:420,w:70,type:'spikes'},{x:820,y:370,w:80,type:'moving'},{x:1070,y:420,w:80,type:'pop'},{x:1400,y:450,w:80,type:'moving'},{x:1640,y:400,w:70,type:'spikes'}]},
+  { name:'A VERY SHORTCUT', width:2150, doorX:2020, hint:'The direct route is not always the fastest.',
+    platforms:[{x:0,y:450,w:450,h:90},{x:520,y:450,w:230,h:90},{x:820,y:350,w:170,h:22,kind:'fragile'},{x:1060,y:450,w:230,h:90},{x:1370,y:390,w:170,h:22},{x:1610,y:450,w:540,h:90},{x:600,y:300,w:120,h:22}],
+    traps:[{x:450,y:450,w:70,type:'drop'},{x:750,y:450,w:70,type:'pop'},{x:990,y:350,w:70,type:'spikes'},{x:1290,y:450,w:80,type:'drop'},{x:1540,y:390,w:70,type:'moving'},{x:1810,y:450,w:90,type:'spikes'}]},
+  { name:'THE FLOOR IS LYING', width:1950, doorX:1820, hint:'Watch the ground beneath your feet.',
+    platforms:[{x:0,y:450,w:280,h:90},{x:350,y:450,w:210,h:90,kind:'fragile'},{x:630,y:450,w:210,h:90},{x:910,y:450,w:210,h:90,kind:'fragile'},{x:1190,y:450,w:210,h:90},{x:1470,y:450,w:480,h:90}],
+    traps:[{x:280,y:450,w:70,type:'drop'},{x:560,y:450,w:70,type:'spikes'},{x:840,y:450,w:70,type:'drop'},{x:1120,y:450,w:70,type:'pop'},{x:1400,y:450,w:70,type:'spikes'},{x:1640,y:450,w:80,type:'pop'}]},
+  { name:'THE FALSE DOOR', width:2100, doorX:1960, hint:'An exit can be a trap wearing a familiar face.',
+    platforms:[{x:0,y:450,w:380,h:90},{x:450,y:410,w:180,h:22},{x:700,y:370,w:180,h:22},{x:950,y:410,w:180,h:22},{x:1200,y:450,w:260,h:90},{x:1530,y:450,w:570,h:90}],
+    traps:[{x:380,y:450,w:70,type:'spikes'},{x:630,y:410,w:70,type:'pop'},{x:880,y:370,w:70,type:'moving'},{x:1130,y:410,w:70,type:'drop'},{x:1460,y:450,w:70,type:'fake-door'},{x:1790,y:450,w:90,type:'spikes'}]},
+  { name:'NO SAFE LANDING', width:2200, doorX:2070, hint:'Every landing asks a question. Answer quickly.',
+    platforms:[{x:0,y:450,w:300,h:90},{x:370,y:390,w:150,h:22},{x:590,y:330,w:150,h:22},{x:810,y:390,w:150,h:22},{x:1030,y:450,w:220,h:90},{x:1320,y:390,w:150,h:22},{x:1540,y:330,w:150,h:22},{x:1760,y:450,w:440,h:90}],
+    traps:[{x:300,y:450,w:70,type:'pop'},{x:520,y:390,w:70,type:'ceiling'},{x:740,y:330,w:70,type:'moving'},{x:960,y:390,w:70,type:'spikes'},{x:1250,y:450,w:70,type:'drop'},{x:1470,y:390,w:70,type:'ceiling'},{x:1690,y:330,w:70,type:'moving'}]},
+  { name:'THE LONG FALL', width:2250, doorX:2120, hint:'A missed jump is part of the plan. Recover.',
+    platforms:[{x:0,y:450,w:280,h:90},{x:360,y:390,w:140,h:22},{x:570,y:320,w:130,h:22},{x:780,y:390,w:140,h:22},{x:1000,y:450,w:190,h:90},{x:1270,y:380,w:150,h:22},{x:1500,y:310,w:140,h:22},{x:1720,y:380,w:150,h:22},{x:1950,y:450,w:300,h:90}],
+    traps:[{x:280,y:450,w:80,type:'drop'},{x:500,y:390,w:70,type:'moving'},{x:700,y:320,w:80,type:'pop'},{x:920,y:390,w:80,type:'ceiling'},{x:1190,y:450,w:80,type:'spikes'},{x:1420,y:380,w:80,type:'moving'},{x:1640,y:310,w:80,type:'drop'},{x:1870,y:380,w:80,type:'pop'}]},
+  { name:'TRUST ISSUES', width:2300, doorX:2170, hint:'The room remembers every step you take.',
+    platforms:[{x:0,y:450,w:360,h:90},{x:430,y:450,w:180,h:90,kind:'fragile'},{x:680,y:400,w:160,h:22},{x:910,y:350,w:160,h:22,kind:'fragile'},{x:1140,y:400,w:160,h:22},{x:1370,y:450,w:190,h:90,kind:'fragile'},{x:1630,y:400,w:160,h:22},{x:1860,y:450,w:440,h:90}],
+    traps:[{x:360,y:450,w:70,type:'fake-door'},{x:610,y:450,w:70,type:'spikes'},{x:840,y:400,w:70,type:'moving'},{x:1070,y:350,w:70,type:'ceiling'},{x:1300,y:400,w:70,type:'pop'},{x:1560,y:450,w:70,type:'drop'},{x:1790,y:400,w:70,type:'moving'},{x:2040,y:450,w:80,type:'fake-door'}]},
+  { name:'THE DEVIL REMEMBERS', width:2450, doorX:2320, hint:'Everything you learned is about to be used against you.',
+    platforms:[{x:0,y:450,w:300,h:90},{x:370,y:410,w:150,h:22},{x:590,y:350,w:150,h:22,kind:'fragile'},{x:810,y:410,w:150,h:22},{x:1030,y:450,w:180,h:90},{x:1280,y:390,w:150,h:22,kind:'fragile'},{x:1500,y:330,w:150,h:22},{x:1720,y:390,w:150,h:22},{x:1940,y:450,w:220,h:90},{x:2230,y:450,w:220,h:90}],
+    traps:[{x:300,y:450,w:70,type:'drop'},{x:520,y:410,w:70,type:'ceiling'},{x:740,y:350,w:70,type:'moving'},{x:960,y:410,w:70,type:'pop'},{x:1210,y:450,w:70,type:'spikes'},{x:1430,y:390,w:70,type:'fake-door'},{x:1650,y:330,w:70,type:'moving'},{x:1870,y:390,w:70,type:'ceiling'},{x:2160,y:450,w:70,type:'drop'}]},
+  { name:'THE FINAL LIE', width:2550, doorX:2420, hint:'The last door is earned. Do not rush it.',
+    platforms:[{x:0,y:450,w:330,h:90},{x:400,y:400,w:140,h:22},{x:610,y:340,w:140,h:22,kind:'fragile'},{x:820,y:400,w:140,h:22},{x:1030,y:450,w:180,h:90},{x:1280,y:390,w:140,h:22},{x:1490,y:330,w:140,h:22,kind:'fragile'},{x:1700,y:390,w:140,h:22},{x:1910,y:450,w:180,h:90},{x:2130,y:450,w:420,h:90}],
+    traps:[{x:330,y:450,w:70,type:'spikes'},{x:540,y:400,w:70,type:'moving'},{x:750,y:340,w:70,type:'ceiling'},{x:960,y:400,w:70,type:'pop'},{x:1210,y:450,w:70,type:'drop'},{x:1420,y:390,w:70,type:'fake-door'},{x:1630,y:330,w:70,type:'moving'},{x:1840,y:390,w:70,type:'ceiling'},{x:2090,y:450,w:80,type:'fake-door'},{x:2290,y:450,w:70,type:'pop'}]}
+].map(level=>({...level,traps:level.traps.map(t=>({...t,triggered:false,timer:0,originalX:t.x}))}));
 
-// Expand the handcrafted starter chambers into a 12-stage progression.
-// Each later pass changes hazard timing and placement rather than merely increasing speed.
-const levels: Level[] = Array.from({length:12},(_,index)=>{
-  const base=authoredLevels[index%authoredLevels.length];
-  const cycle=Math.floor(index/authoredLevels.length);
-  const traps=base.traps.map((trap,i)=>{
-    const copy={...trap};
-    if(cycle===1 && i%3===0) copy.type='ceiling' as const;
-    if(cycle===2 && i%3===1) copy.type='moving' as const;
-    if(cycle===3 && i%2===0) copy.type='fake-door' as const;
-    copy.triggered=false; copy.timer=0; copy.originalX=copy.x;
-    return copy;
-  });
-  return {...base,name:cycle===0?base.name:cycle===1?'THE CEILING LIES':cycle===2?'NO GROUND IS SAFE':'THE EXIT IS A TRAP',hint:cycle===0?base.hint:cycle===1?'Look above you. The floor is not the only danger.':cycle===2?'Some hazards move when you get close.':'Even the exit can betray you.',traps};
-});
 
 
 type SoundKit = { ctx: AudioContext; master: GainNode; timer: number | null }
