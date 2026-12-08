@@ -3,10 +3,10 @@ import './devils-trial.css'
 
 type GameStatus = 'ready' | 'playing' | 'dead' | 'complete' | 'won'
 type Platform = { x: number; y: number; w: number; h: number; kind?: 'normal' | 'fragile' | 'moving' }
-type Trap = { x: number; y: number; w: number; type: 'spikes' | 'pop' | 'drop'; triggered?: boolean; timer?: number }
+type Trap = { x: number; y: number; w: number; type: 'spikes' | 'pop' | 'drop' | 'ceiling' | 'fake-door' | 'moving'; triggered?: boolean; timer?: number; originalX?: number }
 type Level = { name: string; width: number; platforms: Platform[]; traps: Trap[]; doorX: number; hint: string }
 
-const levels: Level[] = [
+const authoredLevels: Level[] = [
   {
     name: 'THE FALSE PROMISE', width: 1900, doorX: 1780, hint: 'The safest-looking path is rarely safe.',
     platforms: [
@@ -51,6 +51,22 @@ const levels: Level[] = [
     ]
   }
 ]
+
+// Expand the handcrafted starter chambers into a 12-stage progression.
+// Each later pass changes hazard timing and placement rather than merely increasing speed.
+const levels: Level[] = Array.from({length:12},(_,index)=>{
+  const base=authoredLevels[index%authoredLevels.length];
+  const cycle=Math.floor(index/authoredLevels.length);
+  const traps=base.traps.map((trap,i)=>{
+    const copy={...trap};
+    if(cycle===1 && i%3===0) copy.type='ceiling' as const;
+    if(cycle===2 && i%3===1) copy.type='moving' as const;
+    if(cycle===3 && i%2===0) copy.type='fake-door' as const;
+    copy.triggered=false; copy.timer=0; copy.originalX=copy.x;
+    return copy;
+  });
+  return {...base,name:cycle===0?base.name:cycle===1?'THE CEILING LIES':cycle===2?'NO GROUND IS SAFE':'THE EXIT IS A TRAP',hint:cycle===0?base.hint:cycle===1?'Look above you. The floor is not the only danger.':cycle===2?'Some hazards move when you get close.':'Even the exit can betray you.',traps};
+});
 
 
 type SoundKit = { ctx: AudioContext; master: GainNode; timer: number | null }
@@ -147,8 +163,10 @@ export default function DevilsTrial() {
         const left=held.current['arrowleft']||held.current.a
         const right=held.current['arrowright']||held.current.d
         const jump=held.current['arrowup']||held.current.w||held.current[' ']
+        const jumpPressed=jump&&!((g as any).jumpWasHeld)
+        ;(g as any).jumpWasHeld=jump
         g.vx=left?-4.2:right?4.2:g.vx*.72
-        if(jump&&g.grounded){g.vy=-11.8;g.grounded=false;if(soundEnabledRef.current)soundEffect(soundRef.current,'jump')}
+        if(jumpPressed&&g.grounded){g.vy=-12.2;g.grounded=false;if(soundEnabledRef.current)soundEffect(soundRef.current,'jump')}
         const prevY=g.y
         g.x=clamp(g.x+g.vx*dt,0,L.width-28)
         g.vy=Math.min(g.vy+.58*dt,14)
@@ -173,6 +191,9 @@ export default function DevilsTrial() {
           if(!t.triggered)return
           t.timer=(t.timer||0)+dt
           if(t.type==='drop'&&t.timer>8&&g.x+22>t.x&&g.x+5<t.x+t.w&&g.y+30>t.y-12){g.dead=true}
+          if(t.type==='ceiling'&&t.timer>7&&t.timer<70&&g.x+22>t.x&&g.x+5<t.x+t.w&&g.y<t.y+78){g.dead=true}
+          if(t.type==='moving'&&t.timer>5&&Math.abs(g.x-(t.originalX??t.x))<95&&g.y+30>t.y-45&&g.y<t.y+25){g.dead=true}
+          if(t.type==='fake-door'&&t.timer>12&&g.x+25>t.x&&g.x<t.x+t.w&&g.y+30>t.y-65){g.dead=true}
           if(t.type==='spikes'&&t.timer>5&&g.x+22>t.x-5&&g.x+5<t.x+t.w+5&&g.y+30>t.y-42){g.dead=true}
           if(t.type==='pop'&&t.timer>10&&t.timer<48&&g.x+22>t.x-4&&g.x+5<t.x+t.w+4&&g.y+30>t.y-55){g.dead=true}
         })
@@ -205,10 +226,15 @@ export default function DevilsTrial() {
         const x=Math.round(t.x-cam);if(x+t.w<0||x>W)return
         if(t.type==='drop'&&t.triggered&&(t.timer||0)>8){ctx.fillStyle='#090711';ctx.fillRect(x,t.y,t.w,100)}
         if(t.type==='spikes'&&t.triggered&&(t.timer||0)>5){ctx.fillStyle='#c6a66b';for(let sx=x-4;sx<x+t.w+4;sx+=15){ctx.beginPath();ctx.moveTo(sx,t.y);ctx.lineTo(sx+7,t.y-38);ctx.lineTo(sx+14,t.y);ctx.fill()}}
+        if(t.type==='ceiling'&&t.triggered&&(t.timer||0)>7&&(t.timer||0)<70){ctx.fillStyle='#d7c18b';ctx.fillRect(x,t.y-20,t.w,18);for(let sx=x;sx<x+t.w;sx+=16){ctx.beginPath();ctx.moveTo(sx,t.y-2);ctx.lineTo(sx+8,t.y+28);ctx.lineTo(sx+16,t.y-2);ctx.fill()}}
+        if(t.type==='moving'){const bob=Math.sin(frame*.09+(t.x*.01))*24;ctx.fillStyle='#c9a45e';ctx.fillRect(x,t.y-30+bob,t.w,12);ctx.fillStyle='#23172f';ctx.fillRect(x+5,t.y-26+bob,t.w-10,4)}
+        if(t.type==='fake-door'&&t.triggered){ctx.fillStyle='#a83e48';ctx.fillRect(x,t.y-72,t.w,72);ctx.fillStyle='#170e20';ctx.fillRect(x+7,t.y-64,t.w-14,64)}
         if(t.type==='pop'&&t.triggered&&(t.timer||0)>10&&(t.timer||0)<48){ctx.fillStyle='#d9c184';for(let sx=x;sx<x+t.w;sx+=18){ctx.beginPath();ctx.moveTo(sx,t.y);ctx.lineTo(sx+9,t.y-48);ctx.lineTo(sx+18,t.y);ctx.fill()}}
       })
       // Goal portal.
       const door=L.doorX-cam
+      const doorTrap=g.traps.find(t=>t.type==='fake-door'&&Math.abs(t.x-L.doorX)<130)
+      if(doorTrap&&g.x>doorTrap.x-100){doorTrap.triggered=true;doorTrap.timer=(doorTrap.timer||0)+dt}
       ctx.fillStyle='#b58a45';ctx.fillRect(door,362,50,88);ctx.fillStyle='#1b1028';ctx.fillRect(door+7,370,36,80)
       ctx.fillStyle='#e4c477';ctx.fillRect(door+17,384,16,66);ctx.fillStyle='#f7d994';ctx.fillRect(door+34,407,4,4)
       ctx.globalAlpha=.2+Math.sin(frame*.08)*.08;ctx.fillStyle='#e6c476';ctx.fillRect(door-12,352,74,4);ctx.globalAlpha=1
@@ -223,7 +249,7 @@ export default function DevilsTrial() {
       // Ground glow and HUD vignette.
       ctx.fillStyle='#d3a85f';ctx.globalAlpha=.12;ctx.fillRect(0,449,W,2);ctx.globalAlpha=1
       ctx.fillStyle='#090711';ctx.globalAlpha=.35;ctx.fillRect(0,0,W,38);ctx.globalAlpha=1
-      ctx.fillStyle='#e8d29a';ctx.font='bold 12px monospace';ctx.fillText('ROOM 0'+(g.level+1)+'  /  '+L.name,22,24)
+      ctx.fillStyle='#e8d29a';ctx.font='bold 12px monospace';ctx.fillText('ROOM '+String(g.level+1).padStart(2,'0')+'  /  '+L.name,22,24)
       ctx.fillStyle='#aa9ab7';ctx.font='10px monospace';ctx.fillText('DEATHS '+g.deaths,830,24)
       raf=requestAnimationFrame(draw)
     }
@@ -232,17 +258,17 @@ export default function DevilsTrial() {
   },[status,level,resetKey])
 
   const setControl=(key:string,on:boolean)=>{held.current[key]=on}
-  const handleNext=()=>{if(level<levels.length-1)begin(level+1);else{setStatus('won');setNotice('You conquered all three rooms.')}}
+  const handleNext=()=>{if(level<levels.length-1)begin(level+1);else{setStatus('won');setNotice('You conquered all twelve rooms.')}}
   return <main className="devil-shell">
     <header className="devil-top"><a className="devil-brand" href="/"><span className="devil-crest">R</span><span>REGALIUM <b>ARCADE</b></span></a><div className="devil-network"><i/> DEVIL'S TRIAL <span>•</span> PROTOTYPE 0.1</div><a className="devil-back" href="/">BACK TO ARENA ↗</a></header>
-    <section className="devil-intro"><div><div className="devil-kicker">A REGALIUM ORIGINAL · PLATFORM TRIALS</div><h1>THE DEVIL'S <em>TRIAL.</em></h1><p>One door. A thousand ways to regret walking towards it.</p></div><div className="devil-stats"><span>ROOM <b>0{level+1}/03</b></span><span>DEATHS <b>{deaths}</b></span></div></section>
+    <section className="devil-intro"><div><div className="devil-kicker">A REGALIUM ORIGINAL · PLATFORM TRIALS</div><h1>THE DEVIL'S <em>TRIAL.</em></h1><p>One door. A thousand ways to regret walking towards it.</p></div><div className="devil-stats"><span>ROOM <b>{String(level+1).padStart(2,'0')}/12</b></span><span>DEATHS <b>{deaths}</b></span></div></section>
     <section className="devil-gameframe">
       <div className="devil-gamebar"><span><i/> {status==='playing'?'TRIAL IN PROGRESS':'TRIAL CHAMBER'}</span><span>MOVE <b>A / D</b> OR <b>← / →</b> &nbsp; JUMP <b>W / ↑ / SPACE</b></span><button className="devil-sound" onClick={()=>{setSoundEnabled(v=>!v);if(!soundRef.current)soundRef.current=makeSoundKit();soundRef.current?.ctx.resume()}}>{soundEnabled?'♫ SOUND ON':'♫ MUTED'}</button></div>
       <div className="devil-stage"><canvas ref={canvasRef} width={960} height={540} aria-label="Devil's Trial 2D platform game"/>
         {status!=='playing'&&<div className="devil-overlay"><div className="devil-overlay-card">
           <div className="devil-overline">{status==='ready'?'WELCOME, BRAVE ONE':status==='dead'?'A SMALL SETBACK':status==='complete'?'ROOM CLEARED': 'THE TRIAL IS COMPLETE'}</div>
           <h2>{status==='ready'?'THE EXIT IS THAT WAY.':status==='dead'?'THAT WAS UNFORTUNATE.':status==='complete'?'YOU FOUND THE EXIT.':'YOU BEAT THE DEVIL.'}</h2>
-          <p>{status==='ready'?'Reach the golden door. Watch the floor. Trust absolutely nothing.':status==='dead'?'The traps are dishonest. You have been warned.':status==='complete'?'The next chamber is already preparing something unpleasant.':'Three rooms conquered. Your legend begins here.'}</p>
+          <p>{status==='ready'?'Reach the golden door. Watch the floor. Trust absolutely nothing.':status==='dead'?'The traps are dishonest. You have been warned.':status==='complete'?'The next chamber is already preparing something unpleasant.':'Twelve rooms conquered. Your legend begins here.'}</p>
           {status==='ready'&&<button onClick={()=>begin(0)}>ENTER THE TRIAL <span>↗</span></button>}
           {status==='dead'&&<button onClick={()=>begin(level)}>TRY AGAIN <span>↻</span></button>}
           {status==='complete'&&<button onClick={handleNext}>ENTER ROOM 0{level+2} <span>↗</span></button>}
