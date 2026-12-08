@@ -116,7 +116,7 @@ export default function DevilsTrial() {
     if(!soundRef.current) soundRef.current=makeSoundKit()
     soundRef.current?.ctx.resume()
     if(soundEnabledRef.current) soundEffect(soundRef.current,'click')
-    g.x=70;g.y=390;g.vx=0;g.vy=0;g.grounded=false;g.camera=0;g.dead=false;g.won=false;g.traps=levels[nextLevel].traps.map(t=>({...t}));g.broken=new Set();g.level=nextLevel
+    g.x=70;g.y=390;g.vx=0;g.vy=0;g.grounded=false;g.camera=0;g.dead=false;g.won=false;g.traps=levels[nextLevel].traps.map(t=>({...t}));g.broken=new Set();(g as any).jumpWasHeld=false;(g as any).cracks={};g.level=nextLevel
     setLevel(nextLevel);setStatus('playing');setNotice(levels[nextLevel].hint);setResetKey(v=>v+1)
   },[])
 
@@ -169,11 +169,12 @@ export default function DevilsTrial() {
           if(overlaps){t.triggered=true;t.timer=0;if(soundEnabledRef.current)soundEffect(soundRef.current,'trap')}
         })
         g.traps.forEach(t=>{
+          if(t.type==='moving'&&t.triggered)t.x=(t.originalX??t.x)+Math.sin(frame*.055+(t.originalX??t.x)*.01)*42
           if(!t.triggered)return
           t.timer=(t.timer||0)+dt
           if(t.type==='drop'&&t.timer>8&&g.x+22>t.x&&g.x+5<t.x+t.w&&g.y+30>t.y-12){g.dead=true}
           if(t.type==='ceiling'&&t.timer>7&&t.timer<70&&g.x+22>t.x&&g.x+5<t.x+t.w&&g.y<t.y+78){g.dead=true}
-          if(t.type==='moving'&&t.timer>5&&Math.abs(g.x-(t.originalX??t.x))<95&&g.y+30>t.y-45&&g.y<t.y+25){g.dead=true}
+          if(t.type==='moving'&&t.timer>5&&g.x+24>t.x-12&&g.x<t.x+t.w+12&&g.y+30>t.y-58&&g.y<t.y+34){g.dead=true}
           if(t.type==='fake-door'&&t.timer>12&&g.x+25>t.x&&g.x<t.x+t.w&&g.y+30>t.y-65){g.dead=true}
           if(t.type==='spikes'&&t.timer>5&&g.x+22>t.x-5&&g.x+5<t.x+t.w+5&&g.y+30>t.y-42){g.dead=true}
           if(t.type==='pop'&&t.timer>10&&t.timer<48&&g.x+22>t.x-4&&g.x+5<t.x+t.w+4&&g.y+30>t.y-55){g.dead=true}
@@ -212,7 +213,7 @@ export default function DevilsTrial() {
       // Goal portal.
       const door=L.doorX-cam
       const doorTrap=g.traps.find(t=>t.type==='fake-door'&&Math.abs(t.x-L.doorX)<130)
-      if(doorTrap&&g.x>doorTrap.x-100){doorTrap.triggered=true;doorTrap.timer=(doorTrap.timer||0)+dt}
+      if(doorTrap&&g.x>doorTrap.x-100&&!doorTrap.triggered){doorTrap.triggered=true;doorTrap.timer=0}
       ctx.fillStyle='#252525';ctx.fillRect(door,362,50,88);ctx.fillStyle='#f4f1e8';ctx.fillRect(door+7,370,36,80)
       ctx.fillStyle='#d94c4c';ctx.fillRect(door+17,384,16,66);ctx.fillStyle='#252525';ctx.fillRect(door+34,407,4,4)
       ctx.globalAlpha=.2+Math.sin(frame*.08)*.08;ctx.fillStyle='#252525';ctx.fillRect(door-12,352,74,4);ctx.globalAlpha=1
@@ -255,8 +256,8 @@ export default function DevilsTrial() {
     </section>
     {portrait&&status==='playing'&&<div className="devil-rotate"><div className="devil-rotate-card"><div className="devil-rotate-icon">↻</div><h2>TURN YOUR PHONE</h2><p>Devil's Trial is best played in landscape. Rotate your phone for the full-screen experience.</p><button onClick={()=>setPortrait(false)}>PLAY IN PORTRAIT</button></div></div>}
     <section className="devil-controls">
-      <div className="devil-dpad"><button onPointerDown={()=>setControl('arrowleft',true)} onPointerUp={()=>setControl('arrowleft',false)} onPointerLeave={()=>setControl('arrowleft',false)}>←</button><button onPointerDown={()=>setControl('arrowright',true)} onPointerUp={()=>setControl('arrowright',false)} onPointerLeave={()=>setControl('arrowright',false)}>→</button></div>
-      <button className="devil-jump" onPointerDown={()=>setControl(' ',true)} onPointerUp={()=>setControl(' ',false)} onPointerLeave={()=>setControl(' ',false)}>JUMP</button>
+      <div className="devil-dpad"><button onPointerDown={()=>setControl('arrowleft',true)} onPointerUp={()=>setControl('arrowleft',false)} onPointerLeave={()=>setControl('arrowleft',false)} onPointerCancel={()=>setControl('arrowleft',false)}>←</button><button onPointerDown={()=>setControl('arrowright',true)} onPointerUp={()=>setControl('arrowright',false)} onPointerLeave={()=>setControl('arrowright',false)} onPointerCancel={()=>setControl('arrowright',false)}>→</button></div>
+      <button className="devil-jump" onPointerDown={()=>setControl(' ',true)} onPointerUp={()=>setControl(' ',false)} onPointerLeave={()=>setControl(' ',false)} onPointerCancel={()=>setControl(' ',false)}>JUMP</button>
       <span>TOUCH CONTROLS · ALSO SUPPORTS KEYBOARD</span>
     </section>
     <footer className="devil-footer"><span>✦ REGALIUM ARCADE</span><span>GAMEPLAY PROTOTYPE · RGLM REWARDS NOT YET ENABLED</span></footer>
