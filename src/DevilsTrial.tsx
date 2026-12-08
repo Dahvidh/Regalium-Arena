@@ -46,7 +46,7 @@ const levels: Level[] = [
   { name:'THE FINAL LIE', width:2550, doorX:2420, hint:'The last door is earned. Do not rush it.',
     platforms:[{x:0,y:450,w:330,h:90},{x:400,y:400,w:140,h:22},{x:610,y:340,w:140,h:22,kind:'fragile'},{x:820,y:400,w:140,h:22},{x:1030,y:450,w:180,h:90},{x:1280,y:390,w:140,h:22},{x:1490,y:330,w:140,h:22,kind:'fragile'},{x:1700,y:390,w:140,h:22},{x:1910,y:450,w:180,h:90},{x:2130,y:450,w:420,h:90}],
     traps:[{x:330,y:450,w:70,type:'spikes'},{x:540,y:400,w:70,type:'moving'},{x:750,y:340,w:70,type:'ceiling'},{x:960,y:400,w:70,type:'pop'},{x:1210,y:450,w:70,type:'drop'},{x:1420,y:390,w:70,type:'fake-door'},{x:1630,y:330,w:70,type:'moving'},{x:1840,y:390,w:70,type:'ceiling'},{x:2090,y:450,w:80,type:'fake-door'},{x:2290,y:450,w:70,type:'pop'}]}
-].map(level=>({...level,traps:level.traps.map(t=>({...t,triggered:false,timer:0,originalX:t.x}))}));
+];
 
 
 
@@ -116,7 +116,7 @@ export default function DevilsTrial() {
     if(!soundRef.current) soundRef.current=makeSoundKit()
     soundRef.current?.ctx.resume()
     if(soundEnabledRef.current) soundEffect(soundRef.current,'click')
-    g.x=70;g.y=390;g.vx=0;g.vy=0;g.grounded=false;g.camera=0;g.dead=false;g.won=false;g.traps=levels[nextLevel].traps.map(t=>({...t}));g.broken=new Set();(g as any).jumpWasHeld=false;(g as any).cracks={};g.level=nextLevel
+    g.x=70;g.y=390;g.vx=0;g.vy=0;g.grounded=false;g.camera=0;g.dead=false;g.won=false;g.traps=levels[nextLevel].traps.map(t=>({...t,triggered:false,timer:0,originalX:t.x}));g.broken=new Set();(g as any).jumpWasHeld=false;(g as any).cracks={};g.level=nextLevel
     setLevel(nextLevel);setStatus('playing');setNotice(levels[nextLevel].hint);setResetKey(v=>v+1)
   },[])
 
