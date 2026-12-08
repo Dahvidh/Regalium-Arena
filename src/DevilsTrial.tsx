@@ -102,7 +102,7 @@ export default function DevilsTrial() {
     update(); mq.addEventListener?.('change',update); window.addEventListener('resize',update)
     return()=>{mq.removeEventListener?.('change',update);window.removeEventListener('resize',update)}
   }, [])
-  useEffect(() => { soundEnabledRef.current=soundEnabled; if(soundRef.current) soundRef.current.master.gain.value=soundEnabled?.48:0 },[soundEnabled])
+  useEffect(() => { soundEnabledRef.current=soundEnabled; if(soundRef.current) soundRef.current.master.gain.value=(soundEnabled ? 0.48 : 0) },[soundEnabled])
   useEffect(() => () => { const kit=soundRef.current; if(kit){window.clearInterval(kit.timer);kit.ctx.close()} },[])
   const held = useRef<Record<string,boolean>>({})
   const gameRef = useRef<{x:number;y:number;vx:number;vy:number;grounded:boolean;camera:number;dead:boolean;won:boolean;deaths:number;traps:Trap[];broken:Set<number>;level:number}>({
@@ -135,7 +135,7 @@ export default function DevilsTrial() {
     const ctx=canvas?.getContext('2d')
     if(!canvas||!ctx) return
     const g=gameRef.current
-    let frame=0, raf=0, last=0
+    let frame=0, raf=0, last=0, ended=false
     const W=960,H=540
     const keyDown=(e:KeyboardEvent)=>{const k=e.key.toLowerCase();if(['arrowleft','arrowright','arrowup',' ','a','d','w'].includes(k))e.preventDefault();held.current[k]=true}
     const keyUp=(e:KeyboardEvent)=>{held.current[e.key.toLowerCase()]=false}
@@ -180,8 +180,8 @@ export default function DevilsTrial() {
         if(g.x>L.doorX-12&&g.y>350&&g.grounded){g.won=true}
         g.camera=clamp(g.x-300,0,L.width-W)
       }
-      if(g.dead){if(soundEnabledRef.current)soundEffect(soundRef.current,'death');setStatus('dead');setNotice('The level was lying. Obviously.');setDeaths(g.deaths+1);g.deaths+=1}
-      if(g.won){if(soundEnabledRef.current)soundEffect(soundRef.current,'clear');setStatus(g.level===levels.length-1?'won':'complete');setNotice(g.level===levels.length-1?'The Devil has been defeated. For now.':'Door reached. The next room is worse.')}
+      if(g.dead&&!ended){ended=true;if(soundEnabledRef.current)soundEffect(soundRef.current,'death');setStatus('dead');setNotice('The level was lying. Obviously.');setDeaths(g.deaths+1);g.deaths+=1}
+      if(g.won&&!ended){ended=true;if(soundEnabledRef.current)soundEffect(soundRef.current,'clear');setStatus(g.level===levels.length-1?'won':'complete');setNotice(g.level===levels.length-1?'The Devil has been defeated. For now.':'Door reached. The next room is worse.')}
       const cam=g.camera
       ctx.clearRect(0,0,W,H)
       // Deep-purple night sky and distant castle silhouettes.
