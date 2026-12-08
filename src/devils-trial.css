@@ -18,3 +18,15 @@ html,body,#root{width:100%;height:100%;min-height:100%;margin:0;overflow:hidden;
 .devil-overlay{z-index:3}
 @media(max-width:700px){.devil-gamebar{height:38px;padding:0 12px;font-size:7px}.devil-gamebar span:last-child{font-size:6px}.devil-gamefoot{bottom:calc(78px + env(safe-area-inset-bottom,0px));padding:0 12px;font-size:8px}.devil-controls{bottom:calc(12px + env(safe-area-inset-bottom,0px));padding:0 12px}.devil-controls button{height:58px;min-width:62px}.devil-controls .devil-jump{min-width:104px}.devil-overlay-card{width:min(460px,88%);padding:24px 18px}}
 @media(orientation:landscape) and (max-height:520px){.devil-gamebar{height:30px}.devil-gamefoot{bottom:calc(58px + env(safe-area-inset-bottom,0px))}.devil-controls{bottom:calc(6px + env(safe-area-inset-bottom,0px))}.devil-controls button{height:44px;min-width:54px}.devil-controls .devil-jump{min-width:88px;height:44px}.devil-overlay-card{padding:14px 18px}.devil-overlay-card h2{font-size:28px;margin:8px 0}.devil-overlay-card p{margin-bottom:12px}}
+
+/* Landscape play guidance and audio controls */
+.devil-sound{pointer-events:auto;border:1px solid #c49b5b66;background:#160f22cc;color:#e7ca89;border-radius:20px;padding:7px 12px;font:700 8px 'DM Sans',sans-serif;letter-spacing:1px;cursor:pointer}
+.devil-rotate{position:fixed;z-index:20;inset:0;display:grid;place-items:center;padding:24px;background:#080610f2;backdrop-filter:blur(12px)}
+.devil-rotate-card{width:min(390px,100%);padding:30px 24px;text-align:center;border:1px solid #c49b5b66;background:linear-gradient(145deg,#211532,#0c0915);box-shadow:0 24px 90px #000b}
+.devil-rotate-icon{font-size:48px;color:#e2bf78;line-height:1;animation:devil-rotate-hint 1.8s ease-in-out infinite}
+.devil-rotate-card h2{font:800 30px 'Barlow Condensed',sans-serif;letter-spacing:1px;color:#f5eddf;margin:18px 0 8px}
+.devil-rotate-card p{font-size:12px;line-height:1.65;color:#b6a9c0;margin:0 0 20px}
+.devil-rotate-card button{border:1px solid #e2c27c;background:linear-gradient(110deg,#9e7136,#e0c17c);color:#170f1e;padding:12px 18px;font-size:9px;font-weight:900;letter-spacing:1px}
+@keyframes devil-rotate-hint{0%,100%{transform:rotate(0deg)}50%{transform:rotate(90deg)}}
+@media(orientation:landscape){.devil-rotate{display:none!important}}
+@media(max-width:700px){.devil-sound{padding:6px 8px;font-size:7px}.devil-gamebar{gap:8px}.devil-gamebar span:last-child{display:none}}
