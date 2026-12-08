@@ -206,51 +206,46 @@ export default function DevilsTrial() {
       const cam=g.camera
       ctx.clearRect(0,0,W,H)
       // Deep-purple night sky and distant castle silhouettes.
-      const sky=ctx.createLinearGradient(0,0,0,H);sky.addColorStop(0,'#100b21');sky.addColorStop(.65,'#211336');sky.addColorStop(1,'#090711');ctx.fillStyle=sky;ctx.fillRect(0,0,W,H)
-      ctx.fillStyle='#2b1b42'
-      for(let i=0;i<14;i++){const x=((i*170-cam*.24)%1500+1500)%1500-100;const h=95+(i*47%120);ctx.fillRect(x,330-h,74,h+80);ctx.fillRect(x+22,310-h,30,20);ctx.fillRect(x+29,280-h,16,30)}
-      // Distant glowing moon.
-      ctx.fillStyle='#d5b36c';ctx.globalAlpha=.12;ctx.beginPath();ctx.arc(760,115,62,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1
-      ctx.fillStyle='#e7c77e';ctx.globalAlpha=.55;ctx.fillRect(756,50,4,4);ctx.fillRect(840,180,3,3);ctx.fillRect(630,220,3,3);ctx.globalAlpha=1
+      ctx.fillStyle='#f4f1e8';ctx.fillRect(0,0,W,H)
+      ctx.fillStyle='#e9e5d9';for(let i=0;i<18;i++){const x=((i*170-cam*.16)%1500+1500)%1500-100;ctx.fillRect(x,90+(i*31%90),2,2)}
+      ctx.fillStyle='#ded9cb';ctx.fillRect(0,470,W,70)
       // Platforms.
       L.platforms.forEach((p,i)=>{
         if(g.broken.has(i))return
         const x=Math.round(p.x-cam);if(x+p.w<0||x>W)return
-        ctx.fillStyle=p.kind==='fragile'?'#73513f':'#3b2b50';ctx.fillRect(x,p.y,p.w,p.h)
-        ctx.fillStyle=p.kind==='fragile'?'#d19b5c':'#9b7749';ctx.fillRect(x,p.y,p.w,5)
-        ctx.fillStyle='#171023';for(let tx=x+10;tx<x+p.w-5;tx+=28)ctx.fillRect(tx,p.y+12,3,3)
+        ctx.fillStyle=p.kind==='fragile'?'#77716a':'#262626';ctx.fillRect(x,p.y,p.w,p.h)
+        ctx.fillStyle=p.kind==='fragile'?'#c7bca8':'#111111';ctx.fillRect(x,p.y,p.w,5)
+        ctx.fillStyle='#4b4741';for(let tx=x+10;tx<x+p.w-5;tx+=28)ctx.fillRect(tx,p.y+12,2,2)
         if(p.kind==='fragile'){ctx.strokeStyle='#d4a36b';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x+p.w/2,p.y+5);ctx.lineTo(x+p.w/2-8,p.y+14);ctx.lineTo(x+p.w/2+2,p.y+19);ctx.stroke()}
       })
       // Trap animations.
       g.traps.forEach(t=>{
         const x=Math.round(t.x-cam);if(x+t.w<0||x>W)return
         if(t.type==='drop'&&t.triggered&&(t.timer||0)>8){ctx.fillStyle='#090711';ctx.fillRect(x,t.y,t.w,100)}
-        if(t.type==='spikes'&&t.triggered&&(t.timer||0)>5){ctx.fillStyle='#c6a66b';for(let sx=x-4;sx<x+t.w+4;sx+=15){ctx.beginPath();ctx.moveTo(sx,t.y);ctx.lineTo(sx+7,t.y-38);ctx.lineTo(sx+14,t.y);ctx.fill()}}
+        if(t.type==='spikes'&&t.triggered&&(t.timer||0)>5){ctx.fillStyle='#d94c4c';for(let sx=x-4;sx<x+t.w+4;sx+=15){ctx.beginPath();ctx.moveTo(sx,t.y);ctx.lineTo(sx+7,t.y-38);ctx.lineTo(sx+14,t.y);ctx.fill()}}
         if(t.type==='ceiling'&&t.triggered&&(t.timer||0)>7&&(t.timer||0)<70){ctx.fillStyle='#d7c18b';ctx.fillRect(x,t.y-20,t.w,18);for(let sx=x;sx<x+t.w;sx+=16){ctx.beginPath();ctx.moveTo(sx,t.y-2);ctx.lineTo(sx+8,t.y+28);ctx.lineTo(sx+16,t.y-2);ctx.fill()}}
         if(t.type==='moving'){const bob=Math.sin(frame*.09+(t.x*.01))*24;ctx.fillStyle='#c9a45e';ctx.fillRect(x,t.y-30+bob,t.w,12);ctx.fillStyle='#23172f';ctx.fillRect(x+5,t.y-26+bob,t.w-10,4)}
         if(t.type==='fake-door'&&t.triggered){ctx.fillStyle='#a83e48';ctx.fillRect(x,t.y-72,t.w,72);ctx.fillStyle='#170e20';ctx.fillRect(x+7,t.y-64,t.w-14,64)}
-        if(t.type==='pop'&&t.triggered&&(t.timer||0)>10&&(t.timer||0)<48){ctx.fillStyle='#d9c184';for(let sx=x;sx<x+t.w;sx+=18){ctx.beginPath();ctx.moveTo(sx,t.y);ctx.lineTo(sx+9,t.y-48);ctx.lineTo(sx+18,t.y);ctx.fill()}}
+        if(t.type==='pop'&&t.triggered&&(t.timer||0)>10&&(t.timer||0)<48){ctx.fillStyle='#d94c4c';for(let sx=x;sx<x+t.w;sx+=18){ctx.beginPath();ctx.moveTo(sx,t.y);ctx.lineTo(sx+9,t.y-48);ctx.lineTo(sx+18,t.y);ctx.fill()}}
       })
       // Goal portal.
       const door=L.doorX-cam
       const doorTrap=g.traps.find(t=>t.type==='fake-door'&&Math.abs(t.x-L.doorX)<130)
       if(doorTrap&&g.x>doorTrap.x-100){doorTrap.triggered=true;doorTrap.timer=(doorTrap.timer||0)+dt}
-      ctx.fillStyle='#b58a45';ctx.fillRect(door,362,50,88);ctx.fillStyle='#1b1028';ctx.fillRect(door+7,370,36,80)
-      ctx.fillStyle='#e4c477';ctx.fillRect(door+17,384,16,66);ctx.fillStyle='#f7d994';ctx.fillRect(door+34,407,4,4)
-      ctx.globalAlpha=.2+Math.sin(frame*.08)*.08;ctx.fillStyle='#e6c476';ctx.fillRect(door-12,352,74,4);ctx.globalAlpha=1
+      ctx.fillStyle='#252525';ctx.fillRect(door,362,50,88);ctx.fillStyle='#f4f1e8';ctx.fillRect(door+7,370,36,80)
+      ctx.fillStyle='#d94c4c';ctx.fillRect(door+17,384,16,66);ctx.fillStyle='#252525';ctx.fillRect(door+34,407,4,4)
+      ctx.globalAlpha=.2+Math.sin(frame*.08)*.08;ctx.fillStyle='#252525';ctx.fillRect(door-12,352,74,4);ctx.globalAlpha=1
       // Pixel hero: crown, cape, armour and bright eyes.
       const px=Math.round(g.x-cam),py=Math.round(g.y)
-      ctx.fillStyle='#7a3b9f';ctx.fillRect(px+1,py+10,8,19);ctx.fillRect(px-3,py+17,7,15);ctx.fillRect(px+19,py+17,7,15)
-      ctx.fillStyle='#d2a957';ctx.fillRect(px+5,py+1,17,5);ctx.fillRect(px+7,py-5,4,7);ctx.fillRect(px+14,py-8,4,10);ctx.fillRect(px+20,py-4,4,6)
-      ctx.fillStyle='#322342';ctx.fillRect(px+4,py+7,20,17);ctx.fillStyle='#c49a55';ctx.fillRect(px+5,py+9,18,3)
-      ctx.fillStyle='#17101f';ctx.fillRect(px+6,py+12,16,9);ctx.fillStyle='#e7c87c';ctx.fillRect(px+17,py+13,3,3)
-      ctx.fillStyle='#292033';ctx.fillRect(px+5,py+24,7,7);ctx.fillRect(px+17,py+24,7,7)
-      ctx.fillStyle='#d1ad65';ctx.fillRect(px+4,py+29,9,3);ctx.fillRect(px+16,py+29,9,3)
+      ctx.fillStyle='#d94c4c';ctx.fillRect(px+4,py+11,18,17);ctx.fillRect(px+1,py+18,5,11);ctx.fillRect(px+20,py+18,5,11)
+      ctx.fillStyle='#252525';ctx.fillRect(px+5,py+2,17,10);ctx.fillRect(px+7,py-4,4,7);ctx.fillRect(px+14,py-7,4,10);ctx.fillRect(px+20,py-3,4,6)
+      ctx.fillStyle='#f4f1e8';ctx.fillRect(px+8,py+7,3,3);ctx.fillRect(px+17,py+7,3,3)
+      ctx.fillStyle='#252525';ctx.fillRect(px+5,py+27,7,5);ctx.fillRect(px+17,py+27,7,5)
       // Ground glow and HUD vignette.
-      ctx.fillStyle='#d3a85f';ctx.globalAlpha=.12;ctx.fillRect(0,449,W,2);ctx.globalAlpha=1
+      ctx.fillStyle='#252525';ctx.globalAlpha=.12;ctx.fillRect(0,449,W,2);ctx.globalAlpha=1
       ctx.fillStyle='#090711';ctx.globalAlpha=.35;ctx.fillRect(0,0,W,38);ctx.globalAlpha=1
-      ctx.fillStyle='#e8d29a';ctx.font='bold 12px monospace';ctx.fillText('ROOM '+String(g.level+1).padStart(2,'0')+'  /  '+L.name,22,24)
-      ctx.fillStyle='#aa9ab7';ctx.font='10px monospace';ctx.fillText('DEATHS '+g.deaths,830,24)
+      ctx.fillStyle='#252525';ctx.font='bold 12px monospace';ctx.fillText('ROOM '+String(g.level+1).padStart(2,'0')+'  /  '+L.name,22,24)
+      ctx.fillStyle='#55504a';ctx.font='10px monospace';ctx.fillText('DEATHS '+g.deaths,830,24)
       raf=requestAnimationFrame(draw)
     }
     raf=requestAnimationFrame(draw)
