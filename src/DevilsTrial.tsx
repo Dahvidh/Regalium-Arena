@@ -48,6 +48,7 @@ const levels: Level[] = [
     traps:[{x:330,y:450,w:70,type:'spikes'},{x:540,y:400,w:70,type:'moving'},{x:750,y:340,w:70,type:'ceiling'},{x:960,y:400,w:70,type:'pop'},{x:1210,y:450,w:70,type:'drop'},{x:1420,y:390,w:70,type:'fake-door'},{x:1630,y:330,w:70,type:'moving'},{x:1840,y:390,w:70,type:'ceiling'},{x:2090,y:450,w:80,type:'fake-door'},{x:2290,y:450,w:70,type:'pop'}]}
 ];
 
+const TOTAL_LEVELS = levels.length;
 
 
 type SoundKit = { ctx: AudioContext; master: GainNode; timer: number | null }
@@ -102,8 +103,8 @@ export default function DevilsTrial() {
   useEffect(() => { soundEnabledRef.current=soundEnabled; if(soundRef.current) soundRef.current.master.gain.value=(soundEnabled ? 0.48 : 0) },[soundEnabled])
   useEffect(() => () => { const kit=soundRef.current; if(kit){window.clearInterval(kit.timer);kit.ctx.close()} },[])
   const held = useRef<Record<string,boolean>>({})
-  const gameRef = useRef<{x:number;y:number;vx:number;vy:number;grounded:boolean;camera:number;dead:boolean;won:boolean;deaths:number;traps:Trap[];broken:Set<number>;level:number}>({
-    x:70,y:390,vx:0,vy:0,grounded:false,camera:0,dead:false,won:false,deaths:0,traps:[],broken:new Set(),level:0
+  const gameRef = useRef<{x:number;y:number;vx:number;vy:number;grounded:boolean;camera:number;dead:boolean;won:boolean;deaths:number;traps:Trap[];broken:Set<number>;level:number;coyote:number;jumpBuffer:number}>({
+    x:70,y:390,vx:0,vy:0,grounded:false,camera:0,dead:false,won:false,deaths:0,traps:[],broken:new Set(),level:0,coyote:0,jumpBuffer:0
   })
   const [status,setStatus] = useState<GameStatus>('ready')
   const [level,setLevel] = useState(0)
@@ -116,7 +117,7 @@ export default function DevilsTrial() {
     if(!soundRef.current) soundRef.current=makeSoundKit()
     soundRef.current?.ctx.resume()
     if(soundEnabledRef.current) soundEffect(soundRef.current,'click')
-    g.x=70;g.y=390;g.vx=0;g.vy=0;g.grounded=false;g.camera=0;g.dead=false;g.won=false;g.traps=levels[nextLevel].traps.map(t=>({...t,triggered:false,timer:0,originalX:t.x}));g.broken=new Set();(g as any).jumpWasHeld=false;(g as any).cracks={};g.level=nextLevel
+    held.current={};g.x=70;g.y=390;g.vx=0;g.vy=0;g.grounded=false;g.coyote=0;g.jumpBuffer=0;g.camera=0;g.dead=false;g.won=false;g.traps=levels[nextLevel].traps.map(t=>({...t,triggered:false,timer:0,originalX:t.x}));g.broken=new Set();(g as any).jumpWasHeld=false;(g as any).cracks={};g.level=nextLevel
     setLevel(nextLevel);setStatus('playing');setNotice(levels[nextLevel].hint);setResetKey(v=>v+1)
   },[])
 
@@ -136,7 +137,8 @@ export default function DevilsTrial() {
     const W=960,H=540
     const keyDown=(e:KeyboardEvent)=>{const k=e.key.toLowerCase();if(['arrowleft','arrowright','arrowup',' ','a','d','w'].includes(k))e.preventDefault();held.current[k]=true}
     const keyUp=(e:KeyboardEvent)=>{held.current[e.key.toLowerCase()]=false}
-    window.addEventListener('keydown',keyDown);window.addEventListener('keyup',keyUp)
+    const clearHeld=()=>{held.current={}}
+    window.addEventListener('keydown',keyDown);window.addEventListener('keyup',keyUp);window.addEventListener('blur',clearHeld)
     const draw=(now:number)=>{
       const dt=Math.min((now-last)/16.67||1,2);last=now;frame++
       const L=levels[g.level]
@@ -146,8 +148,11 @@ export default function DevilsTrial() {
         const jump=held.current['arrowup']||held.current.w||held.current[' ']
         const jumpPressed=jump&&!((g as any).jumpWasHeld)
         ;(g as any).jumpWasHeld=jump
+        if(jumpPressed)g.jumpBuffer=8
+        else g.jumpBuffer=Math.max(0,g.jumpBuffer-dt)
+        g.coyote=g.grounded?7:Math.max(0,g.coyote-dt)
         g.vx=left?-4.2:right?4.2:g.vx*.72
-        if(jumpPressed&&g.grounded){g.vy=-12.2;g.grounded=false;if(soundEnabledRef.current)soundEffect(soundRef.current,'jump')}
+        if(g.jumpBuffer>0&&g.coyote>0){g.vy=-12.2;g.grounded=false;g.coyote=0;g.jumpBuffer=0;if(soundEnabledRef.current)soundEffect(soundRef.current,'jump')}
         const prevY=g.y
         g.x=clamp(g.x+g.vx*dt,0,L.width-28)
         g.vy=Math.min(g.vy+.58*dt,14)
@@ -159,7 +164,7 @@ export default function DevilsTrial() {
           if(g.broken.has(i))return
           const wasAbove=prevY+30<=p.y+8
           if(g.x+23>p.x&&g.x+5<p.x+p.w&&g.y+30>=p.y&&g.y+30<=p.y+18+Math.max(0,g.vy*dt)&&g.vy>=0&&wasAbove){
-            g.y=p.y-30;g.vy=0;g.grounded=true
+            g.y=p.y-30;g.vy=0;g.grounded=true;g.coyote=7
             if(p.kind==='fragile'&&frame%1===0){const count=(g as any).cracks||( (g as any).cracks={});count[i]=(count[i]||0)+1;if(count[i]>32)g.broken.add(i)}
           }
         })
@@ -226,29 +231,29 @@ export default function DevilsTrial() {
       // Ground glow and HUD vignette.
       ctx.fillStyle='#252525';ctx.globalAlpha=.12;ctx.fillRect(0,449,W,2);ctx.globalAlpha=1
       ctx.fillStyle='#090711';ctx.globalAlpha=.35;ctx.fillRect(0,0,W,38);ctx.globalAlpha=1
-      ctx.fillStyle='#252525';ctx.font='bold 12px monospace';ctx.fillText('ROOM '+String(g.level+1).padStart(2,'0')+'  /  '+L.name,22,24)
+      ctx.fillStyle='#252525';ctx.font='bold 12px monospace';ctx.fillText('ROOM '+String(g.level+1).padStart(2,'0')+' / '+String(TOTAL_LEVELS).padStart(2,'0')+'  ·  '+L.name,22,24)
       ctx.fillStyle='#55504a';ctx.font='10px monospace';ctx.fillText('DEATHS '+g.deaths,830,24)
       raf=requestAnimationFrame(draw)
     }
     raf=requestAnimationFrame(draw)
-    return()=>{cancelAnimationFrame(raf);window.removeEventListener('keydown',keyDown);window.removeEventListener('keyup',keyUp)}
+    return()=>{cancelAnimationFrame(raf);window.removeEventListener('keydown',keyDown);window.removeEventListener('keyup',keyUp);window.removeEventListener('blur',clearHeld)}
   },[status,level,resetKey])
 
   const setControl=(key:string,on:boolean)=>{held.current[key]=on}
-  const handleNext=()=>{if(level<levels.length-1)begin(level+1);else{setStatus('won');setNotice('You conquered all twelve rooms.')}}
+  const handleNext=()=>{if(level<levels.length-1)begin(level+1);else{setStatus('won');setNotice(`You conquered all ${TOTAL_LEVELS} rooms.`)}}
   return <main className="devil-shell">
     <header className="devil-top"><a className="devil-brand" href="/"><span className="devil-crest">R</span><span>REGALIUM <b>ARCADE</b></span></a><div className="devil-network"><i/> DEVIL'S TRIAL <span>•</span> PROTOTYPE 0.1</div><a className="devil-back" href="/">BACK TO ARENA ↗</a></header>
-    <section className="devil-intro"><div><div className="devil-kicker">A REGALIUM ORIGINAL · PLATFORM TRIALS</div><h1>THE DEVIL'S <em>TRIAL.</em></h1><p>One door. A thousand ways to regret walking towards it.</p></div><div className="devil-stats"><span>ROOM <b>{String(level+1).padStart(2,'0')}/12</b></span><span>DEATHS <b>{deaths}</b></span></div></section>
+    <section className="devil-intro"><div><div className="devil-kicker">A REGALIUM ORIGINAL · PLATFORM TRIALS</div><h1>THE DEVIL'S <em>TRIAL.</em></h1><p>One door. A thousand ways to regret walking towards it.</p></div><div className="devil-stats"><span>ROOM <b>{String(level+1).padStart(2,'0')}/{String(TOTAL_LEVELS).padStart(2,'0')}</b></span><span>DEATHS <b>{deaths}</b></span></div></section>
     <section className="devil-gameframe">
       <div className="devil-gamebar"><span><i/> {status==='playing'?'TRIAL IN PROGRESS':'TRIAL CHAMBER'}</span><span>MOVE <b>A / D</b> OR <b>← / →</b> &nbsp; JUMP <b>W / ↑ / SPACE</b></span><button className="devil-sound" onClick={()=>{setSoundEnabled(v=>!v);if(!soundRef.current)soundRef.current=makeSoundKit();soundRef.current?.ctx.resume()}}>{soundEnabled?'♫ SOUND ON':'♫ MUTED'}</button></div>
       <div className="devil-stage"><canvas ref={canvasRef} width={960} height={540} aria-label="Devil's Trial 2D platform game"/>
         {status!=='playing'&&<div className="devil-overlay"><div className="devil-overlay-card">
           <div className="devil-overline">{status==='ready'?'WELCOME, BRAVE ONE':status==='dead'?'A SMALL SETBACK':status==='complete'?'ROOM CLEARED': 'THE TRIAL IS COMPLETE'}</div>
           <h2>{status==='ready'?'THE EXIT IS THAT WAY.':status==='dead'?'THAT WAS UNFORTUNATE.':status==='complete'?'YOU FOUND THE EXIT.':'YOU BEAT THE DEVIL.'}</h2>
-          <p>{status==='ready'?'Reach the golden door. Watch the floor. Trust absolutely nothing.':status==='dead'?'The traps are dishonest. You have been warned.':status==='complete'?'The next chamber is already preparing something unpleasant.':'Twelve rooms conquered. Your legend begins here.'}</p>
+          <p>{status==='ready'?'Reach the golden door. Watch the floor. Trust absolutely nothing.':status==='dead'?'The traps are dishonest. You have been warned.':status==='complete'?'The next chamber is already preparing something unpleasant.':`${TOTAL_LEVELS} rooms conquered. Your legend begins here.`}</p>
           {status==='ready'&&<button onClick={()=>begin(0)}>ENTER THE TRIAL <span>↗</span></button>}
           {status==='dead'&&<button onClick={()=>begin(level)}>TRY AGAIN <span>↻</span></button>}
-          {status==='complete'&&<button onClick={handleNext}>ENTER ROOM 0{level+2} <span>↗</span></button>}
+          {status==='complete'&&<button onClick={handleNext}>ENTER ROOM {String(level+2).padStart(2,'0')} <span>↗</span></button>}
           {status==='won'&&<button onClick={()=>{setDeaths(0);gameRef.current.deaths=0;begin(0)}}>PLAY AGAIN <span>↻</span></button>}
         </div></div>}
       </div>
