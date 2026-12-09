@@ -110,7 +110,10 @@ export default function DevilsTrial() {
   const [status,setStatus] = useState<GameStatus>('ready')
   const [level,setLevel] = useState(0)
   const [deaths,setDeaths] = useState(0)
-  const [unlockedLevel,setUnlockedLevel] = useState(()=>Number(window.localStorage.getItem('regalium-devils-trial-unlocked')||0))
+  const [unlockedLevel,setUnlockedLevel] = useState(()=>{
+    try { return clamp(Number(window.localStorage.getItem('regalium-devils-trial-unlocked'))||0,0,TOTAL_LEVELS-1) }
+    catch { return 0 }
+  })
   const [notice,setNotice] = useState('A door. A path. A terrible idea.')
   const [resetKey,setResetKey] = useState(0)
 
