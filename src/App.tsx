@@ -3,7 +3,7 @@ import { Canvas, useFrame } from '@react-three/fiber'
 import { Float, Stars, Text } from '@react-three/drei'
 import * as THREE from 'three'
 import gsap from 'gsap'
-import { connectWallet, fromUnits, GAMESTORE_ADDRESS, storeContract, toUnits } from './gameStore'
+import { canAssignRewards, connectWallet, fromUnits, GAMESTORE_ADDRESS, storeContract, toUnits } from './gameStore'
 
 type Bot = { id: number; x: number; z: number }
 type Link = { provider: any; signer: any; address: string }
@@ -131,7 +131,7 @@ const wave=(stage=1):Bot[]=>Array.from({length:waveSize(stage)},(_,i)=>{const an
 export default function App() {
   const [wallet,setWallet]=useState<Link|null>(null)
   const [owed,setOwed]=useState('—')
-  const [owner,setOwner]=useState('')
+  const [canAssign,setCanAssign]=useState(false)
   const [amount,setAmount]=useState('1')
   const [stage,setStage]=useState(1)
   const [completed,setCompleted]=useState(false)
@@ -149,8 +149,8 @@ export default function App() {
   const refresh=useCallback(async(w=wallet)=>{
     if(!w||!GAMESTORE_ADDRESS)return
     const c=storeContract(w.provider)
-    const [r,o]=await Promise.all([c.rewards(w.address),c.owner()])
-    setOwed(fromUnits(r));setOwner(String(o).toLowerCase())
+    const [r,authorized]=await Promise.all([c.rewards(w.address),canAssignRewards(w.provider,w.address)])
+    setOwed(fromUnits(r));setCanAssign(authorized)
   },[wallet])
 
   const connect=async()=>{
@@ -212,11 +212,11 @@ export default function App() {
     finally{setBusy(false)}
   }
   const assign=async()=>{
-    if(!wallet||owner!==wallet.address.toLowerCase())return
+    if(!wallet||!canAssign)return
     if(!completed||score===0){setNotice('Clear all three waves before assigning a test reward.');return}
     setBusy(true)
     try{const tx=await storeContract(wallet.signer).rewardUser(wallet.address,toUnits(amount));setNotice('Reward assignment submitted. Waiting for confirmation…');await tx.wait();await refresh();setNotice('Reward assigned. You can now test the player withdrawal flow.')}
-    catch(e:any){setNotice(e.shortMessage||e.reason||e.message||'Reward assignment failed. Check caps, funding and owner permissions.')}
+    catch(e:any){setNotice(e.shortMessage||e.reason||e.message||'Reward assignment failed. Check caps, funding and GAME_OPERATOR_ROLE authorization.')}
     finally{setBusy(false)}
   }
 
@@ -232,7 +232,7 @@ export default function App() {
       <aside>
         <section className="card profile"><div className="cardhead"><span>OPERATIVE PROFILE</span><b>◈</b></div><div className="avatar">R</div><h3>{wallet?wallet.address.slice(0,6)+'…'+wallet.address.slice(-4):'UNIDENTIFIED'}</h3><p>{wallet?'WALLET LINK ESTABLISHED':'CONNECT WALLET TO IDENTIFY'}</p><div className="label">AVAILABLE RGLM REWARDS</div><div className="balance"><strong>{owed}</strong><span>RGLM</span></div><button className="outline" onClick={withdraw} disabled={!wallet||busy||owed==='—'||Number(owed)<=0}>WITHDRAW REWARDS ↗</button><small>Rewards remain in GameStore until withdrawn.</small></section>
         <section className="card intel"><div className="cardhead"><span>MISSION INTEL</span><b className="tag">REWARD TEST</b></div><div className="line"><span>OBJECTIVE</span><b>Clear all 3 waves</b></div><div className="line"><span>TIME LIMIT</span><b>01:30</b></div><div className="line"><span>COMBAT SCORE</span><b>{score.toLocaleString()} PTS</b></div><div className="line"><span>MISSION STATUS</span><b className={finished&&score>0?'success':''}>{finished?(completed?'COMPLETE':'FAILED'):active?'WAVE '+stage+'/3':'NOT STARTED'}</b></div></section>
-        {wallet&&owner===wallet.address.toLowerCase()&&<section className="card owner"><div className="cardhead"><span>CONTRACT OWNER</span><b className="tag">OWNER</b></div><label>TEST REWARD AMOUNT (RGLM)</label><input value={amount} onChange={e=>setAmount(e.target.value)} inputMode="decimal"/><button className="primary full" disabled={busy||!completed||score===0} onClick={assign}>ASSIGN MISSION REWARD ↗</button><small>Calls rewardUser() from your connected owner wallet. The contract enforces ownership, daily caps and available funding.</small></section>}
+        {wallet&&canAssign&&<section className="card owner"><div className="cardhead"><span>GAME REWARD OPERATOR</span><b className="tag">AUTHORIZED</b></div><label>TEST REWARD AMOUNT (RGLM)</label><input value={amount} onChange={e=>setAmount(e.target.value)} inputMode="decimal"/><button className="primary full" disabled={busy||!completed||score===0} onClick={assign}>ASSIGN MISSION REWARD ↗</button><small>Calls rewardUser() from your connected authorized operator wallet. The contract enforces role authorization, daily caps and available funding.</small></section>}
       </aside>
     </section>
     <footer><span>✦ &nbsp; BUILT FOR THE <b>REGALIUM</b> ECOSYSTEM</span><span>GAMESTORE INTEGRATION · POLYGON AMOY · BUILD 0.1.0</span></footer>
