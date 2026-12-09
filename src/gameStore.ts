@@ -4,6 +4,8 @@ export const CHAIN_ID = 80002
 export const GAMESTORE_ADDRESS = import.meta.env.VITE_GAMESTORE_ADDRESS || ''
 export const ABI = [
   'function owner() view returns (address)',
+  'function accessController() view returns (address)',
+  'function GAME_OPERATOR_ROLE() view returns (bytes32)',
   'function rewards(address) view returns (uint256)',
   'function totalOutstandingRewards() view returns (uint256)',
   'function dailyPlayerRewardCap() view returns (uint256)',
@@ -38,6 +40,8 @@ async function discoverInjectedWallet(): Promise<any> {
   throw new Error('No browser wallet detected. On mobile, open this page inside your wallet app browser. On desktop, install or unlock MetaMask, Coinbase Wallet, or another EVM wallet.')
 }
 
+export const ACCESS_CONTROL_ABI = ['function hasRole(bytes32 role,address account) view returns (bool)']
+
 export async function connectWallet() {
   const eth = await discoverInjectedWallet()
   const accounts = await eth.request({ method: 'eth_requestAccounts' })
@@ -55,6 +59,18 @@ export async function connectWallet() {
   if (chainId !== CHAIN_ID) throw new Error('Please switch your wallet to Polygon Amoy (chain ID 80002).')
   const provider = new BrowserProvider(eth)
   return { provider, signer: await provider.getSigner(), address: accounts[0] }
+}
+
+export async function canAssignRewards(connection: any, account: string) {
+  const store = storeContract(connection)
+  const controller: string = await store.accessController()
+  if (!controller || controller === '0x0000000000000000000000000000000000000000') {
+    const owner: string = await store.owner()
+    return owner.toLowerCase() === account.toLowerCase()
+  }
+  const role: string = await store.GAME_OPERATOR_ROLE()
+  const access = new Contract(controller, ACCESS_CONTROL_ABI, connection)
+  return Boolean(await access.hasRole(role, account))
 }
 
 export function storeContract(connection: any) {
