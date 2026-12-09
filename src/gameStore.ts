@@ -63,7 +63,14 @@ export async function connectWallet() {
 
 export async function canAssignRewards(connection: any, account: string) {
   const store = storeContract(connection)
-  const controller: string = await store.accessController()
+  let controller = '0x0000000000000000000000000000000000000000'
+  try {
+    controller = await store.accessController()
+  } catch {
+    // Older GameStore deployments predate the role controller; retain owner-only test access.
+    const owner: string = await store.owner()
+    return owner.toLowerCase() === account.toLowerCase()
+  }
   if (!controller || controller === '0x0000000000000000000000000000000000000000') {
     const owner: string = await store.owner()
     return owner.toLowerCase() === account.toLowerCase()
