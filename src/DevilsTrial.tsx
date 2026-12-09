@@ -168,18 +168,34 @@ export default function DevilsTrial() {
             if(p.kind==='fragile'&&frame%1===0){const count=(g as any).cracks||( (g as any).cracks={});count[i]=(count[i]||0)+1;if(count[i]>32)g.broken.add(i)}
           }
         })
+        // Moving hazards patrol continuously; fake exits arm when approached.
         g.traps.forEach(t=>{
+          if(t.type==='moving'){
+            const origin=t.originalX??t.x
+            t.x=origin+Math.sin(frame*.055+origin*.01)*42
+          }
+          if(t.type==='fake-door'&&!t.triggered&&g.x>t.x-100){
+            t.triggered=true;t.timer=0
+            if(soundEnabledRef.current)soundEffect(soundRef.current,'trap')
+          }
+        })
+        g.traps.forEach(t=>{
+          if(t.type==='moving')return
           if(t.triggered)return
           const overlaps=g.x+22>t.x&&g.x+5<t.x+t.w&&g.y+30>t.y-8&&g.y+30<t.y+42
           if(overlaps){t.triggered=true;t.timer=0;if(soundEnabledRef.current)soundEffect(soundRef.current,'trap')}
         })
         g.traps.forEach(t=>{
-          if(t.type==='moving'&&t.triggered)t.x=(t.originalX??t.x)+Math.sin(frame*.055+(t.originalX??t.x)*.01)*42
+          if(t.type==='moving'){
+            const bob=Math.sin(frame*.09+(t.x*.01))*24
+            const hx=t.x,hy=t.y-30+bob
+            if(g.x+23>hx&&g.x+5<hx+t.w&&g.y+30>hy&&g.y<hy+12)g.dead=true
+            return
+          }
           if(!t.triggered)return
           t.timer=(t.timer||0)+dt
           if(t.type==='drop'&&t.timer>8&&g.x+22>t.x&&g.x+5<t.x+t.w&&g.y+30>t.y-12){g.dead=true}
           if(t.type==='ceiling'&&t.timer>7&&t.timer<70&&g.x+22>t.x&&g.x+5<t.x+t.w&&g.y<t.y+78){g.dead=true}
-          if(t.type==='moving'&&t.timer>5&&g.x+24>t.x-12&&g.x<t.x+t.w+12&&g.y+30>t.y-58&&g.y<t.y+34){g.dead=true}
           if(t.type==='fake-door'&&t.timer>12&&g.x+25>t.x&&g.x<t.x+t.w&&g.y+30>t.y-65){g.dead=true}
           if(t.type==='spikes'&&t.timer>5&&g.x+22>t.x-5&&g.x+5<t.x+t.w+5&&g.y+30>t.y-42){g.dead=true}
           if(t.type==='pop'&&t.timer>10&&t.timer<48&&g.x+22>t.x-4&&g.x+5<t.x+t.w+4&&g.y+30>t.y-55){g.dead=true}
@@ -227,7 +243,6 @@ export default function DevilsTrial() {
       // Goal portal.
       const door=L.doorX-cam
       const doorTrap=g.traps.find(t=>t.type==='fake-door'&&Math.abs(t.x-L.doorX)<130)
-      if(doorTrap&&g.x>doorTrap.x-100&&!doorTrap.triggered){doorTrap.triggered=true;doorTrap.timer=0}
       ctx.fillStyle='#252525';ctx.fillRect(door,362,50,88);ctx.fillStyle='#f4f1e8';ctx.fillRect(door+7,370,36,80)
       ctx.fillStyle='#d94c4c';ctx.fillRect(door+17,384,16,66);ctx.fillStyle='#252525';ctx.fillRect(door+34,407,4,4)
       ctx.globalAlpha=.2+Math.sin(frame*.08)*.08;ctx.fillStyle='#252525';ctx.fillRect(door-12,352,74,4);ctx.globalAlpha=1
