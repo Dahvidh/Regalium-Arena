@@ -7,9 +7,9 @@ A browser-based 3D combat prototype, kept separate from the Regalium token websi
 - Three.js-powered arena with a five-drone survival mission
 - Keyboard movement (WASD / arrow keys) and click-to-fire combat
 - MetaMask connection and Polygon Amoy network switching
-- Reads the connected player's `rewards(address)` balance and the GameStore owner
+- Reads the connected player's `rewards(address)` balance and detects the configured `GAME_OPERATOR_ROLE` (legacy owner-only fallback if no access controller is configured)
 - Player withdrawal through `withdraw()`
-- Owner-only test reward assignment through `rewardUser()` after a mission is completed
+- Test reward assignment through `rewardUser()` by a wallet holding `GAME_OPERATOR_ROLE` after a mission is completed
 - GitHub Actions build check on pushes and pull requests
 
 ## Setup
@@ -26,11 +26,11 @@ A browser-based 3D combat prototype, kept separate from the Regalium token websi
 1. Fund the GameStore contract with RGLM so its balance can cover new assignments and existing outstanding liabilities.
 2. Set the daily player/global reward caps on the contract.
 3. Connect the player wallet and complete the arena mission.
-4. Connect the contract owner wallet. The owner panel appears only when the connected wallet matches `owner()`.
-5. Assign a small test reward. The transaction calls `rewardUser(player, amount)` directly from the owner wallet; the contract remains responsible for owner checks, cap enforcement and reserve checks.
+4. Connect the trusted game-operator wallet. The reward panel appears only when the connected wallet holds `GAME_OPERATOR_ROLE` in the GameStore's configured access controller. Older GameStore deployments with no controller configured retain the owner-only fallback.
+5. Assign a small test reward. The transaction calls `rewardUser(player, amount)` directly from the connected operator wallet; the contract remains responsible for role checks, cap enforcement and reserve checks.
 6. Connect as the player and withdraw with `withdraw()`.
 
-The owner private key is never placed in the browser. This prototype uses the connected owner wallet for testnet assignments; it does not provide automated production reward issuance.
+No private key is embedded in the browser. This prototype uses the connected operator wallet for testnet assignments; it does not provide automated production reward issuance. The operator key must be held securely outside the game client for any production system.
 
 ## Important notes
 
