@@ -113,11 +113,8 @@ export default function DevilsTrial() {
     try { return clamp(Number(window.localStorage.getItem('regalium-devils-trial-unlocked'))||0,0,TOTAL_LEVELS-1) }
     catch { return 0 }
   })
+  useEffect(() => { window.localStorage.setItem('regalium-devils-trial-unlocked',String(unlockedLevel)) },[unlockedLevel])
 
-  useEffect(() => {
-    try { window.localStorage.setItem('regalium-devils-trial-unlocked',String(unlockedLevel)) }
-    catch { /* Progress remains available for the current session when storage is blocked. */ }
-  },[unlockedLevel])
   const [notice,setNotice] = useState('A door. A path. A terrible idea.')
   const [resetKey,setResetKey] = useState(0)
 
