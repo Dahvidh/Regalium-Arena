@@ -101,7 +101,6 @@ export default function DevilsTrial() {
     return()=>{mq.removeEventListener?.('change',update);window.removeEventListener('resize',update)}
   }, [])
   useEffect(() => { soundEnabledRef.current=soundEnabled; if(soundRef.current) soundRef.current.master.gain.value=(soundEnabled ? 0.48 : 0) },[soundEnabled])
-  useEffect(() => { window.localStorage.setItem('regalium-devils-trial-unlocked',String(unlockedLevel)) },[unlockedLevel])
   useEffect(() => () => { const kit=soundRef.current; if(kit){if(kit.timer!==null)window.clearInterval(kit.timer);kit.ctx.close()} },[])
   const held = useRef<Record<string,boolean>>({})
   const gameRef = useRef<{x:number;y:number;vx:number;vy:number;grounded:boolean;camera:number;dead:boolean;won:boolean;deaths:number;traps:Trap[];broken:Set<number>;level:number;coyote:number;jumpBuffer:number}>({
@@ -114,6 +113,11 @@ export default function DevilsTrial() {
     try { return clamp(Number(window.localStorage.getItem('regalium-devils-trial-unlocked'))||0,0,TOTAL_LEVELS-1) }
     catch { return 0 }
   })
+
+  useEffect(() => {
+    try { window.localStorage.setItem('regalium-devils-trial-unlocked',String(unlockedLevel)) }
+    catch { /* Progress remains available for the current session when storage is blocked. */ }
+  },[unlockedLevel])
   const [notice,setNotice] = useState('A door. A path. A terrible idea.')
   const [resetKey,setResetKey] = useState(0)
 
