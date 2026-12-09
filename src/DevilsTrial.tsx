@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import './devils-trial.css'
 
-type GameStatus = 'ready' | 'playing' | 'dead' | 'complete' | 'won'
+type GameStatus = 'ready' | 'playing' | 'dead' | 'complete' | 'won' | 'select'
 type Platform = { x: number; y: number; w: number; h: number; kind?: 'normal' | 'fragile' | 'moving' }
 type Trap = { x: number; y: number; w: number; type: 'spikes' | 'pop' | 'drop' | 'ceiling' | 'fake-door' | 'moving'; triggered?: boolean; timer?: number; originalX?: number }
 type Level = { name: string; width: number; platforms: Platform[]; traps: Trap[]; doorX: number; hint: string }
@@ -109,6 +109,7 @@ export default function DevilsTrial() {
   const [status,setStatus] = useState<GameStatus>('ready')
   const [level,setLevel] = useState(0)
   const [deaths,setDeaths] = useState(0)
+  const [unlockedLevel,setUnlockedLevel] = useState(0)
   const [notice,setNotice] = useState('A door. A path. A terrible idea.')
   const [resetKey,setResetKey] = useState(0)
 
@@ -206,7 +207,7 @@ export default function DevilsTrial() {
         g.camera+=(cameraTarget-g.camera)*Math.min(1,.18*dt)
       }
       if(g.dead&&!ended){ended=true;if(soundEnabledRef.current)soundEffect(soundRef.current,'death');setStatus('dead');setNotice('The level was lying. Obviously.');setDeaths(g.deaths+1);g.deaths+=1}
-      if(g.won&&!ended){ended=true;if(soundEnabledRef.current)soundEffect(soundRef.current,'clear');setStatus(g.level===levels.length-1?'won':'complete');setNotice(g.level===levels.length-1?'The Devil has been defeated. For now.':'Door reached. The next room is worse.')}
+      if(g.won&&!ended){ended=true;if(soundEnabledRef.current)soundEffect(soundRef.current,'clear');setUnlockedLevel(v=>Math.max(v,Math.min(g.level+1,levels.length-1)));setStatus(g.level===levels.length-1?'won':'complete');setNotice(g.level===levels.length-1?'The Devil has been defeated. For now.':'Door reached. The next room is worse.')}
       const cam=g.camera
       ctx.clearRect(0,0,W,H)
       // Layered midnight sky, moonlight and a parallax castle skyline.
@@ -275,11 +276,13 @@ export default function DevilsTrial() {
       <div className="devil-gamebar"><span><i/> {status==='playing'?'TRIAL IN PROGRESS':'TRIAL CHAMBER'}</span><span>MOVE <b>A / D</b> OR <b>← / →</b> &nbsp; JUMP <b>W / ↑ / SPACE</b></span><button className="devil-sound" onClick={()=>{setSoundEnabled(v=>!v);if(!soundRef.current)soundRef.current=makeSoundKit();soundRef.current?.ctx.resume()}}>{soundEnabled?'♫ SOUND ON':'♫ MUTED'}</button></div>
       <div className="devil-stage"><canvas ref={canvasRef} width={960} height={540} aria-label="Devil's Trial 2D platform game"/>
         {status!=='playing'&&<div className="devil-overlay"><div className="devil-overlay-card">
-          <div className="devil-overline">{status==='ready'?'WELCOME, BRAVE ONE':status==='dead'?'A SMALL SETBACK':status==='complete'?'ROOM CLEARED': 'THE TRIAL IS COMPLETE'}</div>
-          <h2>{status==='ready'?'THE EXIT IS THAT WAY.':status==='dead'?'THAT WAS UNFORTUNATE.':status==='complete'?'YOU FOUND THE EXIT.':'YOU BEAT THE DEVIL.'}</h2>
-          <p>{status==='ready'?'Reach the golden door. Watch the floor. Trust absolutely nothing.':status==='dead'?'The traps are dishonest. You have been warned.':status==='complete'?'The next chamber is already preparing something unpleasant.':`${TOTAL_LEVELS} rooms conquered. Your legend begins here.`}</p>
+          <div className="devil-overline">{status==='ready'?'WELCOME, BRAVE ONE':status==='dead'?'A SMALL SETBACK':status==='complete'?'ROOM CLEARED':status==='select'?'CHOOSE YOUR CHAMBER':'THE TRIAL IS COMPLETE'}</div>
+          <h2>{status==='ready'?'THE EXIT IS THAT WAY.':status==='dead'?'THAT WAS UNFORTUNATE.':status==='complete'?'YOU FOUND THE EXIT.':status==='select'?'WHERE WILL YOU FALL NEXT?':'YOU BEAT THE DEVIL.'}</h2>
+          <p>{status==='ready'?'Reach the golden door. Watch the floor. Trust absolutely nothing.':status==='dead'?'The traps are dishonest. You have been warned.':status==='complete'?'The next chamber is already preparing something unpleasant.':status==='select'?'Only chambers you have reached are available.':'${TOTAL_LEVELS} rooms conquered. Your legend begins here.'}</p>
           {status==='ready'&&<button onClick={()=>begin(0)}>ENTER THE TRIAL <span>↗</span></button>}
           {status==='dead'&&<button onClick={()=>begin(level)}>TRY AGAIN <span>↻</span></button>}
+          {(status==='ready'||status==='dead'||status==='complete')&&<button className="devil-secondary-action" onClick={()=>setStatus('select')}>ROOM SELECT <span>⌄</span></button>}
+          {status==='select'&&<div className="devil-room-grid">{levels.map((room,index)=><button key={room.name} disabled={index>unlockedLevel} onClick={()=>begin(index)}><small>ROOM {String(index+1).padStart(2,'0')}</small><span>{index<=unlockedLevel?room.name:'LOCKED'}</span></button>)}</div>}
           {status==='complete'&&<button onClick={handleNext}>ENTER ROOM {String(level+2).padStart(2,'0')} <span>↗</span></button>}
           {status==='won'&&<button onClick={()=>{setDeaths(0);gameRef.current.deaths=0;begin(0)}}>PLAY AGAIN <span>↻</span></button>}
         </div></div>}
